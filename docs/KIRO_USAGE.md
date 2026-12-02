@@ -68,3 +68,11 @@ This file records actual usage for the Kiroween submission. Entries are added on
 - Merged PR #2, created `main` from the merged history, and removed the merged feature branches. Changing the default branch to `main` needs the repo owner (the sandbox token cannot edit repository settings).
 - Correction: reports since Phase 2 said the seed had 11 listings awaiting review and 4 not verified. The data file has 10 and 5 (Mandela Washington Fellowship is not verified). Found while reviewing the preview screenshots; docs corrected.
 - The preview also showed 11 leftover reports in the local database: e2e tests deleted their users but not the reports those users filed. Test cleanup now removes them.
+
+## 2026-12-02 (listings and launch polish)
+- Added 11 listings from official pages, including the first hackathon (NASA Space Apps). The seed now has 26: 21 PENDING with sources, 5 UNVERIFIED. Several official pages gave dates for a past round only; those dates were left out and the record marked closed.
+- Added a change-password form: it needs the current password, plus a code when two-factor sign-in is on. Changing the password expires unused reset links and writes to the audit log. Writing it showed that password changes do not sign out other devices (sessions are JWTs). This is recorded in the security review.
+- Moved PostgreSQL from `prisma db push` to migrations. Tested on a local PostgreSQL server: the migration applies to an empty database, a repeat deploy changes nothing, a schema change without a migration fails the new CI drift check, and a database created with `db push` is adopted with `migrate resolve`.
+- Replaced the deprecated `next lint` with the ESLint CLI. Confirmed the engine-purity and React hooks rules still fire.
+- Ran the four command hooks by hand (they had never run). All exit 0 on the current code, and the seed guard exits 1 when a listing is set to VERIFIED.
+- Wrote the Kiroween submission draft and demo script. While checking the draft against the code, found that the tracker page promised "deadline reminders", but reminders are on screen only. Fixed the page text.

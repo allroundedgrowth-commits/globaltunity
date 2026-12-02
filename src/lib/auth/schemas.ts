@@ -24,4 +24,13 @@ export const resetSchema = z.object({
   password,
 })
 
+export const changePasswordSchema = z
+  .object({
+    current: z.string().min(1, 'Enter your current password').max(72),
+    password,
+    confirm: z.string().max(72),
+    code: z.string().trim().max(20).optional().transform((s) => s || undefined),
+  })
+  .refine((v) => v.password === v.confirm, { message: 'The new passwords do not match', path: ['confirm'] })
+
 export type RegisterInput = z.infer<typeof registerSchema>

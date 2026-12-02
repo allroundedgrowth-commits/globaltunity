@@ -11,7 +11,9 @@ import { logger } from '@/lib/logger'
 import { getMailer, passwordResetEmail } from '@/lib/email/mailer'
 import { auth, signIn, signOut } from './index'
 import { z } from 'zod'
-import { registerSchema, loginSchema, forgotSchema, resetSchema } from './schemas'
+import { AppError } from '@/lib/errors'
+import { changePassword } from '@/lib/services/account'
+import { registerSchema, loginSchema, forgotSchema, resetSchema, changePasswordSchema } from './schemas'
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string; field?: string; needsCode?: boolean }
 
@@ -128,6 +130,25 @@ export async function resetPasswordAction(raw: unknown): Promise<ActionResult> {
     }),
   ])
   return { ok: true, message: 'Password updated. You can sign in now.' }
+}
+
+/** Changes the signed-in user's password (current password, plus a code when two-factor is on). */
+export async function changePasswordAction(raw: unknown): Promise<ActionResult> {
+  const parsed = changePasswordSchema.safeParse(raw)
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]
+    return { ok: false, error: issue.message, field: String(issue.path[0] ?? '') }
+  }
+  const session = await auth()
+  if (!session?.user?.id) return { ok: false, error: 'Sign in again to change your password' }
+  if (!(await rateLimit(`password:change:${session.user.id}`, 5, 15 * 60 * 1000)).ok) return { ok: false, error: 'Too many attempts. Wait 15 minutes.' }
+  try {
+    await changePassword(session.user.id, parsed.data.current, parsed.data.password, parsed.data.code)
+  } catch (e) {
+    if (e instanceof AppError) return { ok: false, error: e.message }
+    throw e
+  }
+  return { ok: true, message: 'Password changed.' }
 }
 
 /** Deletes the account and all its data (cascade). Requires the current password. */

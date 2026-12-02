@@ -38,5 +38,6 @@ Closed in Phase 7: the in-memory rate limiter (now in the database), the missing
 - **CSP allows `'unsafe-inline'` scripts**, which Next.js hydration needs without a nonce setup. Moving to nonces is a follow-up.
 - **No email provider is configured yet.** In production without `RESEND_API_KEY`/`EMAIL_FROM`, reset requests get the normal reply but no email is sent, and a warning is logged.
 - **Rotating `AUTH_SECRET` invalidates stored TOTP secrets** (they are sealed with a key derived from it); users would need to re-enrol.
+- **Changing or resetting a password does not sign out other devices.** Sessions are signed JWTs with no server-side record, so they stay valid until they expire. Changing the password does expire unused reset links. Revoking sessions would need a per-user session version checked on each request.
 - **No lockout beyond rate limits**: 8 sign-in attempts per account per 15 minutes, which also bounds guessing of 6-digit codes.
-- **`next lint` is deprecated in Next 16.** Lint config will need migrating to the ESLint CLI on upgrade.
+- **Lint runs through the ESLint 8 CLI** with `.eslintrc.json` (moved off the deprecated `next lint`). Upgrading to ESLint 9 will need a flat config.

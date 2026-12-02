@@ -7,7 +7,7 @@
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",
-    "lint": "next lint --dir src --dir e2e --dir scripts --dir prisma",
+    "lint": "eslint --ext .ts,.tsx --max-warnings 0 src e2e scripts prisma",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
@@ -19,7 +19,8 @@
     "import": "tsx scripts/import.ts",
     "expire": "tsx scripts/expire.ts",
     "db:postgres-schema": "tsx scripts/postgres-schema.ts",
-    "vercel-build": "npm run db:postgres-schema && prisma generate --schema prisma/postgres/schema.prisma && prisma db push --schema prisma/postgres/schema.prisma --skip-generate && NODE_ENV=production tsx prisma/seed.ts && next build"
+    "db:migrate:deploy": "prisma migrate deploy --schema prisma/postgres/schema.prisma",
+    "vercel-build": "npm run db:postgres-schema && prisma generate --schema prisma/postgres/schema.prisma && prisma migrate deploy --schema prisma/postgres/schema.prisma && NODE_ENV=production tsx prisma/seed.ts && next build"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

@@ -50,7 +50,7 @@ export default async function ApplicationsPage() {
       {apps.length === 0 ? (
         <div className="card p-10 text-center">
           <p className="text-surface-700 mb-1">You are not tracking any applications yet.</p>
-          <p className="text-sm text-surface-500 mb-4">Open an opportunity and choose “Track my application” to get a checklist and deadline reminders.</p>
+          <p className="text-sm text-surface-500 mb-4">Open an opportunity and choose “Track my application” to get a checklist, with its deadline shown on your dashboard.</p>
           <Link href="/opportunities" className={buttonClass()}>Find opportunities</Link>
         </div>
       ) : (

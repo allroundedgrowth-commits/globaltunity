@@ -8,7 +8,7 @@ The Prisma schema is portable as written: enum-like fields are strings and list 
 
 ```bash
 npm run db:postgres-schema          # writes prisma/postgres/schema.prisma
-npx prisma db push --schema prisma/postgres/schema.prisma
+npm run db:migrate:deploy           # applies prisma/postgres/migrations
 npx prisma generate --schema prisma/postgres/schema.prisma
 npm run db:seed                     # with SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD set
 ```
@@ -37,7 +37,7 @@ The app validates these at first use and stops with a list of what is wrong.
 
 ## Vercel (chosen host)
 
-The repo is set up for Vercel: `npm run vercel-build` (which Vercel runs automatically) creates or updates the database tables, loads the listings from `data/opportunities/curated.json`, creates the admin account if it does not exist, and builds the app. `vercel.json` schedules the daily expiry job. Rehearsed on 2026-12-02 against PostgreSQL with Vercel's variables set: first and repeat deploys both worked, no development accounts were created, and no listing was marked verified.
+The repo is set up for Vercel: `npm run vercel-build` (which Vercel runs automatically) creates or updates the database tables, loads the listings from `data/opportunities/curated.json`, creates the admin account if it does not exist, and builds the app. `vercel.json` schedules the daily expiry job. Rehearsed on 2026-12-02 against PostgreSQL with Vercel's variables set: first and repeat deploys both worked, no development accounts were created, and no listing was marked verified. Repeated with migrations on 2026-12-02: the migration applied to an empty database, the seed loaded 26 listings (21 PENDING, 5 UNVERIFIED), and a second deploy changed nothing.
 
 1. **Import the project.** In Vercel: Add New → Project → import `allroundedgrowth-commits/globaltunity`. Production branch: `main`. Framework: Next.js. Leave the build command empty so `vercel-build` is used.
 2. **Add a database.** Project → Storage → Create → Neon (Postgres). Connect it to the project for all environments. This sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
@@ -61,13 +61,22 @@ The repo is set up for Vercel: `npm run vercel-build` (which Vercel runs automat
 Resend only sends from domains you own and have verified. A Gmail address cannot be used as the sender. Until you verify a domain, `onboarding@resend.dev` works **only for emails to the address your Resend account is registered with**; password-reset emails to anyone else are refused by Resend (the app logs the error and shows the user the usual reply). To send to all users: add a domain in Resend → Domains, add the DNS records it shows, then set `EMAIL_FROM` to e.g. `Globetunity <no-reply@yourdomain.com>` and redeploy.
 
 ### Database changes on deploy
-`prisma db push` runs without `--accept-data-loss`, so a deploy that would drop data fails instead. Move to Prisma migrations before making destructive schema changes.
+Deploys run `prisma migrate deploy`, which applies the SQL files in `prisma/postgres/migrations` that the database has not seen yet, in order. It never generates or drops anything on its own. The first migration, `20261202000000_init`, creates every table.
+
+To change the schema:
+1. Edit `prisma/schema.prisma`, then run `npm run db:postgres-schema`.
+2. Against a local or throwaway PostgreSQL database: `npx prisma migrate dev --schema prisma/postgres/schema.prisma --create-only --name <change>`.
+3. Read the generated SQL (watch for dropped columns), commit it with the schema, and open a PR.
+
+CI applies all migrations to an empty PostgreSQL 16 database and fails if the result differs from the schema (`prisma migrate diff --exit-code`), so a schema change without its migration cannot be merged.
+
+**If the database was created before migrations existed** (with `prisma db push`), `migrate deploy` stops with error P3005. Mark the first migration as already applied, once: `DATABASE_URL_UNPOOLED=<direct url> npx prisma migrate resolve --applied 20261202000000_init --schema prisma/postgres/schema.prisma`. Tested on 2026-12-02: after that, deploys report "No pending migrations".
 
 ## Steps (any Node host with managed PostgreSQL, e.g. Vercel + Neon, Railway, Render)
 
 1. Create the database and set the environment variables above.
 2. Build: `npm ci && npm run db:postgres-schema && npx prisma generate --schema prisma/postgres/schema.prisma && npx next build`.
-3. Apply the schema and seed once (step block above).
+3. Apply migrations and seed (step block above). Run `npm run db:migrate:deploy` again on every release.
 4. Start: `npx next start`.
 5. Check `GET /api/health` returns `{"status":"ok","db":"ok"}`.
 6. Sign in as the seeded admin. You are sent to **Sign-in security** to turn on two-factor sign-in, then asked to sign in again. Admin pages are unavailable until you do.
