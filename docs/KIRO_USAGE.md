@@ -77,3 +77,4 @@ This file records actual usage for the Kiroween submission. Entries are added on
 - Ran the four command hooks by hand (they had never run). All exit 0 on the current code, and the seed guard exits 1 when a listing is set to VERIFIED.
 - Wrote the Kiroween submission draft and demo script. While checking the draft against the code, found that the tracker page promised "deadline reminders", but reminders are on screen only. Fixed the page text.
 - Owner chose US dollars for amounts. Listings keep the amount the official page states and add an approximate dollar figure from the ECB daily reference rates, with the rate date on the listing page. Currencies the ECB does not publish show the stated amount only.
+- Owner chose the MIT licence and the Frankenstein category.

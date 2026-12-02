@@ -57,5 +57,8 @@ Next.js 15 (App Router), React 19, TypeScript, Prisma (SQLite for development, P
 ## Not done yet
 
 - Not deployed yet. Vercel with Neon PostgreSQL is set up; the deploy steps are in docs/DEPLOYMENT.md. CI runs on every pull request.
-- No open-source licence file yet (required for the Kiroween submission).
 - No email provider is configured: set `RESEND_API_KEY` and `EMAIL_FROM` before launch. In development, emails go to the `email_outbox` table.
+
+## Licence
+
+MIT. See [`LICENSE`](LICENSE).
