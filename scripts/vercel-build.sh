@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Vercel build: PostgreSQL schema -> client -> migrations -> seed -> Next.js build.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+. scripts/db-direct-url.sh
+
+npm run db:postgres-schema
+npx prisma generate --schema prisma/postgres/schema.prisma
+npx prisma migrate deploy --schema prisma/postgres/schema.prisma
+NODE_ENV=production npx tsx prisma/seed.ts
+npx next build

@@ -21,7 +21,7 @@
     "expire": "tsx scripts/expire.ts",
     "db:postgres-schema": "tsx scripts/postgres-schema.ts",
     "db:migrate:deploy": "prisma migrate deploy --schema prisma/postgres/schema.prisma",
-    "vercel-build": "npm run db:postgres-schema && prisma generate --schema prisma/postgres/schema.prisma && prisma migrate deploy --schema prisma/postgres/schema.prisma && NODE_ENV=production tsx prisma/seed.ts && next build"
+    "vercel-build": "bash scripts/vercel-build.sh"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
