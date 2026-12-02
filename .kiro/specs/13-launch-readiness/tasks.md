@@ -9,4 +9,4 @@
 - [x] 7. Security page: enrol with QR, confirm, recovery codes, disable. _R3.1-R3.3, R3.8_
 - [x] 8. Login with code or recovery code; `mfa` claim. _R3.4_
 - [x] 9. Admin enforcement in middleware, layout and guards; tests. _R3.7_
-- [ ] 10. Open a PR and report the CI result. _R4_
+- [x] 10. Open a PR and report the CI result. _R4_ — PR #1; first run failed on a missing AUTH_TRUST_HOST in the e2e server, fixed; second run green

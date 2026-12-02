@@ -54,3 +54,4 @@ This file records actual usage for the Kiroween submission. Entries are added on
   - Admins without it are sent to enrol.
   - Lint caught a function named `use…` being treated as a React hook; renamed.
 - Tests: 160 Vitest, 35 Playwright, all passing; 0 accessibility violations; 0 production audit findings.
+- First CI run (PR #1): unit tests, lint, build and the PostgreSQL job passed; e2e failed because the CI machine has no `.env`, so Auth.js rejected the localhost host. Fixed in the Playwright server config and confirmed by rerunning locally with the setting removed. Second CI run: green.

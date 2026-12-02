@@ -13,7 +13,7 @@ npx prisma generate --schema prisma/postgres/schema.prisma
 npm run db:seed                     # with SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD set
 ```
 
-**Tested:** on 2026-12-02 this was run against a local PostgreSQL 19 server. The schema applied; the seed imported all 15 records through the importer; a re-import reported 15 unchanged; case-insensitive search, country filtering, expiry and audit logging all worked. CI repeats the schema and seed steps against PostgreSQL 16 on every pull request (`.github/workflows/ci.yml`), but CI has not run yet because the repository has not been pushed.
+**Tested:** on 2026-12-02 this was run against a local PostgreSQL 19 server. The schema applied; the seed imported all 15 records through the importer; a re-import reported 15 unchanged; case-insensitive search, country filtering, expiry and audit logging all worked. CI repeats the schema and seed steps against PostgreSQL 16 on every pull request (`.github/workflows/ci.yml`); first green run on PR #1.
 
 Later optimisation, not required: convert list columns to `String[]` with GIN indexes and move the country, citizenship and discipline filters from memory into SQL. Only `src/lib/db` and `src/lib/search/filter.ts` would change.
 

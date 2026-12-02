@@ -54,5 +54,5 @@ Next.js 15 (App Router), React 19, TypeScript, Prisma (SQLite for development, P
 
 ## Not done yet
 
-- Not deployed, and CI has not run, because the repository has not been pushed.
+- Not deployed: no host chosen yet. CI runs on every pull request.
 - No email provider is configured: set `RESEND_API_KEY` and `EMAIL_FROM` before launch. In development, emails go to the `email_outbox` table.
