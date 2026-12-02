@@ -15,6 +15,13 @@ describe('ResendMailer', () => {
     expect(JSON.parse(String(calls[0].init.body))).toEqual({ from: 'Globetunity <no-reply@g.example>', to: ['a@b.c'], subject: 'S', text: 'T' })
   })
 
+  it('adds reply_to when configured', async () => {
+    let body = ''
+    const fake = (async (_u: string, init: RequestInit) => { body = String(init.body); return new Response('{}', { status: 200 }) }) as unknown as typeof fetch
+    await new ResendMailer('k', 'Globetunity <onboarding@resend.dev>', fake, 'owner@gmail.com').send({ to: 'a@b.c', subject: 'S', text: 'T' })
+    expect(JSON.parse(body).reply_to).toBe('owner@gmail.com')
+  })
+
   it('throws on provider errors without echoing the response body', async () => {
     const fake = (async () => new Response('the message contained https://secret-link', { status: 422 })) as unknown as typeof fetch
     await expect(new ResendMailer('k', 'f@g.example', fake).send({ to: 'a@b.c', subject: 'S', text: 'T' })).rejects.toThrow(/^Email provider returned HTTP 422$/)

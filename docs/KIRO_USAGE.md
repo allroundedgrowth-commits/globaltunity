@@ -55,3 +55,13 @@ This file records actual usage for the Kiroween submission. Entries are added on
   - Lint caught a function named `use…` being treated as a React hook; renamed.
 - Tests: 160 Vitest, 35 Playwright, all passing; 0 accessibility violations; 0 production audit findings.
 - First CI run (PR #1): unit tests, lint, build and the PostgreSQL job passed; e2e failed because the CI machine has no `.env`, so Auth.js rejected the localhost host. Fixed in the Playwright server config and confirmed by rerunning locally with the setting removed. Second CI run: green.
+
+## 2026-12-02 (Vercel preparation)
+- Merged PR #1 after a green CI run.
+- Prepared Vercel hosting:
+  - a `vercel-build` script and Vercel-aware defaults for the public URL and proxy trust (per Vercel's header docs);
+  - direct and pooled database URLs for Neon;
+  - a secret-protected cron route for daily expiry;
+  - an optional email reply-to address.
+- Rehearsed the Vercel build twice against a real PostgreSQL server with Vercel's variables set. No development accounts were created in either run; the second deploy changed nothing.
+- Checked Resend's docs: a Gmail sender cannot be verified, so the guide uses Resend's test sender until a domain is verified.

@@ -55,7 +55,8 @@ async function main() {
   // ── Accounts ───────────────────────────────────────────────────────────────
   // Credentials come from the environment. Development falls back to known demo
   // values; production refuses to create accounts without explicit settings.
-  const isProd = process.env.NODE_ENV === 'production'
+  // Any Vercel build counts as production, so public dev credentials can never reach a deployed database.
+  const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1'
   const accounts = [
     {
       email: process.env.SEED_ADMIN_EMAIL ?? (isProd ? undefined : 'admin@globetunity.local'),

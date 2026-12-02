@@ -43,6 +43,14 @@ test('security headers are set and pages still work under the CSP', async ({ pag
   expect(errors).toEqual([])
 })
 
+test('the daily cron route only runs with the Vercel cron secret', async ({ request }) => {
+  expect((await request.get('/api/cron/expire')).status()).toBe(401)
+  expect((await request.get('/api/cron/expire', { headers: { authorization: 'Bearer wrong-secret-0000000000' } })).status()).toBe(401)
+  const ok = await request.get('/api/cron/expire', { headers: { authorization: 'Bearer e2e-cron-secret-0000000000' } })
+  expect(ok.status()).toBe(200)
+  expect(await ok.json()).toMatchObject({ expired: expect.any(Number), pruned: expect.any(Number) })
+})
+
 test('the assistant API rejects anonymous and malformed requests', async ({ request }) => {
   expect((await request.post('/api/assistant', { data: { question: 'hi', opportunityId: 'x' } })).status()).toBe(401)
 })

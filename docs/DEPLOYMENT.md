@@ -21,17 +21,47 @@ Later optimisation, not required: convert list columns to `String[]` with GIN in
 
 | Variable | Required | Notes |
 |---|---|---|
-| `DATABASE_URL` | yes | `postgresql://…` in production |
+| `DATABASE_URL` | yes | `postgresql://…` in production (pooled URL on Neon) |
+| `DATABASE_URL_UNPOOLED` | with PostgreSQL | direct connection, used for schema changes |
+| `CRON_SECRET` | on Vercel | protects the daily `/api/cron/expire` job |
 | `AUTH_SECRET` | yes | 32+ characters: `openssl rand -base64 32` |
 | `NEXT_PUBLIC_APP_URL` | yes | `https://` in production |
 | `RESEND_API_KEY`, `EMAIL_FROM` | for password reset | Resend API key and a verified sender address, e.g. `Globetunity <no-reply@your-domain>`. Set both or neither. |
 | `EMAIL_OUTBOX` | never | Test only; refused unless the app URL is localhost |
-| `TRUST_PROXY` | recommended | `true` only behind a proxy that overwrites `X-Forwarded-For` (Vercel, a load balancer you control) |
+| `TRUST_PROXY` | recommended off Vercel | `true` only behind a proxy that overwrites `X-Forwarded-For`; defaults to true on Vercel |
 | `OPENAI_API_KEY`, `AI_MODEL` | no | Without a key the assistant answers from stored data only |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | for first seed | Production seed refuses to run without them |
 | `RATE_LIMIT_SCALE` | never | Test only; refused unless the app URL is localhost |
 
 The app validates these at first use and stops with a list of what is wrong.
+
+## Vercel (chosen host)
+
+The repo is set up for Vercel: `npm run vercel-build` (which Vercel runs automatically) creates or updates the database tables, loads the listings from `data/opportunities/curated.json`, creates the admin account if it does not exist, and builds the app. `vercel.json` schedules the daily expiry job. Rehearsed on 2026-12-02 against PostgreSQL with Vercel's variables set: first and repeat deploys both worked, no development accounts were created, and no listing was marked verified.
+
+1. **Import the project.** In Vercel: Add New → Project → import `allroundedgrowth-commits/globaltunity`. Production branch: `phase-1-foundation` (the repo default). Framework: Next.js. Leave the build command empty so `vercel-build` is used.
+2. **Add a database.** Project → Storage → Create → Neon (Postgres). Connect it to the project for all environments. This sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+3. **Add environment variables** (Project → Settings → Environment Variables, Production):
+
+   | Name | Value |
+   |---|---|
+   | `AUTH_SECRET` | 32+ random characters, e.g. from `openssl rand -base64 32` or https://generate-secret.vercel.app/32 |
+   | `SEED_ADMIN_EMAIL` | the email you will sign in with as admin |
+   | `SEED_ADMIN_PASSWORD` | 12+ characters; change it after first sign-in is not supported yet, so choose a strong one |
+   | `RESEND_API_KEY` | your Resend API key |
+   | `EMAIL_FROM` | `Globetunity <onboarding@resend.dev>` until you verify a domain (see below) |
+   | `EMAIL_REPLY_TO` | optional, e.g. your Gmail address |
+   | `CRON_SECRET` | 16+ random characters |
+
+   Not needed on Vercel: `NEXT_PUBLIC_APP_URL` (defaults to the Vercel production domain; set it when you add a custom domain), `TRUST_PROXY` (defaults to true on Vercel), `AUTH_TRUST_HOST` (Auth.js detects Vercel).
+4. **Deploy.** Then open `https://<your-project>.vercel.app/api/health`; it should return `{"status":"ok","db":"ok"}`.
+5. **Sign in as admin** with `SEED_ADMIN_EMAIL`. You will be sent to Sign-in security to turn on two-factor sign-in, then asked to sign in again.
+
+### Email sender
+Resend only sends from domains you own and have verified. A Gmail address cannot be used as the sender. Until you verify a domain, `onboarding@resend.dev` works **only for emails to the address your Resend account is registered with**; password-reset emails to anyone else are refused by Resend (the app logs the error and shows the user the usual reply). To send to all users: add a domain in Resend → Domains, add the DNS records it shows, then set `EMAIL_FROM` to e.g. `Globetunity <no-reply@yourdomain.com>` and redeploy.
+
+### Database changes on deploy
+`prisma db push` runs without `--accept-data-loss`, so a deploy that would drop data fails instead. Move to Prisma migrations before making destructive schema changes.
 
 ## Steps (any Node host with managed PostgreSQL, e.g. Vercel + Neon, Railway, Render)
 
@@ -49,4 +79,4 @@ Configure the email provider. Remaining limits are listed in `docs/SECURITY_REVI
 
 ## Not done
 
-No hosting provider has been chosen and nothing has been deployed.
+Not deployed yet: the steps above need your Vercel account.
