@@ -17,6 +17,7 @@ import { StartApplicationButton } from '@/components/applications/StartApplicati
 import { findApplicationFor } from '@/lib/db/applications'
 import { calculateMatch } from '@/lib/matching/engine'
 import { formatCurrency } from '@/lib/utils/format'
+import { UsdEquivalent } from '@/components/opportunities/UsdEquivalent'
 import { getCountryName } from '@/lib/utils/countries'
 import { EDUCATION_LEVEL_LABELS, FUNDING_TYPE_LABELS, VERIFICATION_LABELS, type OpportunityWithCategory } from '@/types'
 
@@ -150,7 +151,7 @@ export default async function OpportunityDetailPage({ params }: Props) {
             <section className="card p-6">
               <h2 className="font-semibold text-surface-900 mb-2">Funding and application</h2>
               <dl>
-                <Row label="Funding">{funding ?? NOT_STATED}{o.fundingAmount ? ` · ${formatCurrency(o.fundingAmount, o.fundingCurrency)}` : ''}</Row>
+                <Row label="Funding">{funding ?? NOT_STATED}{o.fundingAmount ? ` · ${formatCurrency(o.fundingAmount, o.fundingCurrency)}` : ''}{o.fundingAmount ? <UsdEquivalent amount={o.fundingAmount} currency={o.fundingCurrency} showSource /> : null}</Row>
                 {o.fundingDetails && <Row label="Funding details">{o.fundingDetails}</Row>}
                 <Row label="Format">{[o.isRemote && 'Remote', o.isInPerson && 'In person'].filter(Boolean).join(' and ')}</Row>
                 <Row label="Opens">{o.openingDate ? <LocalDateTime iso={o.openingDate.toISOString()} timeZone={tz} /> : NOT_STATED}</Row>

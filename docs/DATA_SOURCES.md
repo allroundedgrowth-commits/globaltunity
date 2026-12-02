@@ -23,6 +23,10 @@ Every opportunity enters through `OpportunitySource` (`src/lib/ingest/types.ts`)
 
 `data/opportunities/curated.json` holds 26 programmes, all checked against official pages on 2026-12-02: 21 `PENDING` with a cited source, 5 `UNVERIFIED`. None is `VERIFIED`. Five records carry a closing date (Gates Cambridge, Obama Foundation Leaders: Africa, Swedish Institute, Joint Japan/World Bank, Manaaki New Zealand); the rest leave dates empty because the official page did not state them for the next cycle. Each record's `sourceNotes` says what the page did not state.
 
+## Money
+
+Amounts are stored and shown in the currency the official page states. Non-dollar amounts also get an approximate US dollar figure, e.g. "SEK 12,000 (about $1,160, ECB rate of 2026-12-02)". Rates are the European Central Bank's daily reference rates (`src/lib/money-ecb.ts`), cached for 12 hours. The ECB publishes about 30 currencies. For others (e.g. KES, NGN) and whenever the feed cannot be read, only the stated amount is shown. Converted figures are never stored and never used for eligibility.
+
 ## Adding a source
 
 Implement `OpportunitySource` with a `name` and an async iterator of raw records, then pass it to `importOpportunities`. Raw records must match `opportunityInputSchema`.
