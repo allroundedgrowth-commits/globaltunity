@@ -9,11 +9,12 @@ const DAY = 24 * 60 * 60 * 1000
 const SCALE: EducationLevel[] = ['SECONDARY', 'UNDERGRADUATE', 'POSTGRADUATE', 'PHD', 'POSTDOC']
 
 /** Scalar conditions, shaped as a Prisma `where` but typed loosely so this file stays Prisma-free. */
-export function scalarWhere(p: SearchParams, now: Date): Record<string, unknown> {
+export function scalarWhere(p: SearchParams, now: Date, opts: { insensitive?: boolean } = {}): Record<string, unknown> {
   const and: Record<string, unknown>[] = []
   if (p.q) {
     and.push({
-      OR: ['title', 'providerName', 'shortDescription', 'fullDescription'].map((f) => ({ [f]: { contains: p.q } })),
+      // SQLite LIKE is already case-insensitive for ASCII; PostgreSQL needs mode: 'insensitive'.
+      OR: ['title', 'providerName', 'shortDescription', 'fullDescription'].map((f) => ({ [f]: { contains: p.q, ...(opts.insensitive ? { mode: 'insensitive' } : {}) } })),
     })
   }
   if (p.category) and.push({ category: { slug: p.category } })

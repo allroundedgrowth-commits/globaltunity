@@ -11,6 +11,7 @@ export function toFormValues(p: UserProfileData | null): FormValues {
     countryOfCitizenship: s(p?.countryOfCitizenship),
     dateOfBirth: day(p?.dateOfBirth ?? null),
     timeZone: s(p?.timeZone),
+    locale: s(p?.locale),
 
     educationLevel: s(p?.educationLevel),
     institution: s(p?.institution),

@@ -211,7 +211,7 @@ export default async function HomePage() {
                   <div className={`w-14 h-14 rounded-2xl ${step.color} flex items-center justify-center mb-4`}>
                     <step.icon size={22} />
                   </div>
-                  <span className="text-xs font-bold text-surface-300 mb-1 block">{step.step}</span>
+                  <span className="text-xs font-bold text-surface-500 mb-1 block">{step.step}</span>
                   <h3 className="font-semibold text-surface-900 mb-2">{step.title}</h3>
                   <p className="text-sm text-surface-600 leading-relaxed">{step.description}</p>
                 </div>
@@ -227,15 +227,14 @@ export default async function HomePage() {
           <div className="max-w-4xl mx-auto">
             <div className="grid lg:grid-cols-2 gap-12 items-center">
               <div>
-                <Badge variant="brand" className="mb-4 bg-brand-800 text-brand-200 border-brand-700">
+                <span className="inline-block mb-4 rounded-full border border-brand-700 bg-brand-800 px-2.5 py-1 text-xs font-medium text-brand-100">
                   Globetunity Intelligence
-                </Badge>
+                </span>
                 <h2 className="text-2xl sm:text-3xl font-bold text-white mb-4">
                   Transparent Eligibility. No Guessing.
                 </h2>
                 <p className="text-brand-200 leading-relaxed mb-6">
-                  Our matching engine doesn't just show you a score — it explains every criterion. 
-                  Know exactly why you qualify, what you need to confirm, and what might prevent you from applying.
+                  Every match comes with its reasons: why you qualify, what you still need to confirm, and what might stop you from applying.
                 </p>
                 <ul className="space-y-3">
                   {[
@@ -413,7 +412,7 @@ export default async function HomePage() {
             Create your profile in minutes and start seeing opportunities matched to your unique background and goals.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link href="/auth/register" className={buttonClass({variant: 'inverse', size: 'lg'}, 'w-full sm:w-auto')}>Get Started — It's Free <ArrowRight size={16} /></Link>
+            <Link href="/auth/register" className={buttonClass({variant: 'inverse', size: 'lg'}, 'w-full sm:w-auto')}>Get Started — It&rsquo;s Free <ArrowRight size={16} /></Link>
             <Link href="/opportunities" className={buttonClass({variant: 'inverse-ghost', size: 'lg'}, 'w-full sm:w-auto')}>Browse Opportunities First</Link>
           </div>
         </div>

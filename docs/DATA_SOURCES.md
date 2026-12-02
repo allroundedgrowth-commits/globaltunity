@@ -1,0 +1,42 @@
+# Data sources
+
+Every opportunity enters through `OpportunitySource` (`src/lib/ingest/types.ts`) and the validated importer (`src/lib/ingest/import.ts`). Admin forms use the same validation schema.
+
+## Rules enforced in code
+
+- Imports can only create `UNVERIFIED` or `PENDING` records. `VERIFIED` is set only by an admin through the verify action, which records who and when.
+- A deadline, opening date or funding amount needs `sourceUrl` and `sourceCheckedAt`.
+- `PENDING` needs a recorded source.
+- Links must be `https://`. Country codes must be ISO 3166-1 alpha-2, or `ALL`.
+- Re-importing a programme updates the existing record, matched by title and provider with cycle years ignored. If an admin-verified record changes, it returns to `PENDING`.
+- Records sharing an application URL are flagged for admin review and never merged.
+
+## Sources today
+
+| Source | Implementation | Status |
+|---|---|---|
+| Curated JSON files | `JsonFileSource`, `npm run import -- <file> [--dry-run]` | In use: `data/opportunities/curated.json` |
+| Admin form | `/admin/opportunities/new` | In use |
+| Bulk paste or tests | `ArraySource` | In use in tests |
+
+## Adding a source
+
+Implement `OpportunitySource` with a `name` and an async iterator of raw records, then pass it to `importOpportunities`. Raw records must match `opportunityInputSchema`.
+
+Only use sources that permit reuse:
+- official provider APIs or feeds;
+- RSS feeds published for syndication;
+- approved data providers under an agreement;
+- organisation submissions.
+
+Scraping sites that have not authorised it is out of scope (`.kiro/steering/data-integrity.md`).
+
+Planned adapters, not built: RSS, provider API, and organisation submissions (which would need an `OpportunitySubmission` review queue).
+
+## Checking a record
+
+1. Open the official page.
+2. Fill only the fields the page states. Leave everything else empty.
+3. Record `sourceUrl`, `sourceCheckedAt` and `sourceNotes`, noting what the page did not say.
+4. Set `PENDING`.
+5. An admin then verifies it in `/admin`, confirming each field against the same page.

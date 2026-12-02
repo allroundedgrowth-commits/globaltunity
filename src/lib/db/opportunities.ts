@@ -78,6 +78,11 @@ export async function getOpportunityBySlug(slug: string): Promise<OpportunityWit
   return parseOpportunity(opp)
 }
 
+export async function getOpportunityById(id: string): Promise<OpportunityWithCategory | null> {
+  const opp = await prisma.opportunity.findUnique({ where: { id }, include: { category: true } })
+  return opp ? parseOpportunity(opp) : null
+}
+
 export async function getFeaturedOpportunities(limit = 6): Promise<OpportunityWithCategory[]> {
   const opps = await prisma.opportunity.findMany({
     where: { AND: [visibleWhere(), { isFeatured: true }] },

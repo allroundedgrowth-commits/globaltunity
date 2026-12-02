@@ -79,6 +79,9 @@ export function ProfileSectionForm({ step, initial, categories, mode, required, 
           <CountrySelect name="countryOfResidence" label="Country you live in" value={str('countryOfResidence')} onChange={set('countryOfResidence')} error={err('countryOfResidence')} hint="Most opportunities depend on this." />
           <CountrySelect name="countryOfCitizenship" label="Country of citizenship (optional)" value={str('countryOfCitizenship')} onChange={set('countryOfCitizenship')} optional error={err('countryOfCitizenship')} hint="Some opportunities require a specific citizenship." />
           <TextField name="dateOfBirth" type="date" label="Date of birth (optional)" value={str('dateOfBirth')} onChange={set('dateOfBirth')} error={err('dateOfBirth')} hint="Used only to check age limits. Never shown to others." />
+          <SelectField name="locale" label="Date and number format" value={str('locale')} onChange={set('locale')} placeholder="Use my browser setting"
+            options={[['en-GB', 'English (UK): 8 Dec 2026'], ['en-US', 'English (US): Dec 8, 2026'], ['en-IN', 'English (India)'], ['fr-FR', 'Français'], ['es-ES', 'Español'], ['pt-BR', 'Português (Brasil)'], ['ar-EG', 'العربية'], ['hi-IN', 'हिन्दी'], ['zh-CN', '中文'], ['sw-KE', 'Kiswahili']].map(([value, label]) => ({ value, label }))}
+            hint="Page text is in English for now; this changes how dates and numbers look." />
           <SelectField name="timeZone" label="Time zone" value={str('timeZone')} onChange={set('timeZone')} options={timeZones.map((z) => ({ value: z, label: z }))} error={err('timeZone')} hint="Deadlines are shown in this time zone." />
         </>
       )}

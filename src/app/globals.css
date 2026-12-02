@@ -4,7 +4,6 @@
 
 @layer base {
   :root {
-    --font-sans: 'Inter', system-ui, sans-serif;
   }
 
   html {
@@ -111,6 +110,11 @@
   .text-gradient {
     @apply bg-gradient-to-r from-brand-600 via-brand-500 to-accent-500 bg-clip-text text-transparent;
   }
+}
+
+@layer base {
+  /* Links inside running text need more than colour to stand out (WCAG 1.4.1). */
+  p a:not([class*="rounded"]), li > p a, dd a { @apply underline underline-offset-2; }
 }
 
 @layer utilities {

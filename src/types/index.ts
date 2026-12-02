@@ -1,3 +1,6 @@
+// Shared labels come from the message catalogue (messages/en.json) so they can be translated.
+import messages from '../../messages/en.json'
+
 // ─── Globetunity Core Types ───────────────────────────────────────────────────
 
 // User Roles
@@ -23,15 +26,7 @@ export const EDUCATION_LEVEL_ORDER: EducationLevel[] = [
   'OTHER',
 ]
 
-export const EDUCATION_LEVEL_LABELS: Record<EducationLevel, string> = {
-  SECONDARY: 'Secondary School',
-  UNDERGRADUATE: 'Undergraduate',
-  POSTGRADUATE: 'Postgraduate (Masters)',
-  PHD: 'PhD / Doctorate',
-  POSTDOC: 'Postdoctoral',
-  PROFESSIONAL: 'Professional',
-  OTHER: 'Other',
-}
+export const EDUCATION_LEVEL_LABELS: Record<EducationLevel, string> = messages.education as Record<EducationLevel, string>
 
 // Employment Status
 export type EmploymentStatus =
@@ -54,15 +49,7 @@ export type FundingType =
   | 'NO_FUNDING'
   | 'UNKNOWN'
 
-export const FUNDING_TYPE_LABELS: Record<FundingType, string> = {
-  FULLY_FUNDED: 'Fully Funded',
-  PARTIAL_FUNDING: 'Partial Funding',
-  STIPEND: 'Stipend',
-  PRIZE: 'Prize / Award',
-  GRANT: 'Grant',
-  NO_FUNDING: 'No Funding',
-  UNKNOWN: 'Funding TBC',
-}
+export const FUNDING_TYPE_LABELS: Record<FundingType, string> = messages.funding as Record<FundingType, string>
 
 // Verification Status
 export type VerificationStatus =
@@ -75,20 +62,9 @@ export type VerificationStatus =
 // Application round status for recurring programmes
 export type ApplicationCycle = 'OPEN' | 'CLOSED' | 'ROLLING' | 'UNKNOWN'
 
-export const APPLICATION_CYCLE_LABELS: Record<ApplicationCycle, string> = {
-  OPEN: 'Applications open',
-  CLOSED: 'Closed for this round',
-  ROLLING: 'Rolling applications',
-  UNKNOWN: 'Round status not confirmed',
-}
+export const APPLICATION_CYCLE_LABELS: Record<ApplicationCycle, string> = messages.cycle as Record<ApplicationCycle, string>
 
-export const VERIFICATION_LABELS: Record<VerificationStatus, string> = {
-  VERIFIED: 'Verified',
-  PENDING: 'Checked, awaiting review',
-  UNVERIFIED: 'Not verified',
-  EXPIRED: 'Expired',
-  ARCHIVED: 'Archived',
-}
+export const VERIFICATION_LABELS: Record<VerificationStatus, string> = messages.verification as Record<VerificationStatus, string>
 
 // Opportunity Status
 export type OpportunityStatus = 'DRAFT' | 'ACTIVE' | 'EXPIRED' | 'ARCHIVED'
@@ -105,17 +81,7 @@ export type ApplicationStatus =
   | 'REJECTED'
   | 'WITHDRAWN'
 
-export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
-  SAVED: 'Saved',
-  PREPARING: 'Preparing',
-  READY_TO_APPLY: 'Ready to Apply',
-  APPLIED: 'Applied',
-  INTERVIEW: 'Interview',
-  SHORTLISTED: 'Shortlisted',
-  ACCEPTED: 'Accepted',
-  REJECTED: 'Rejected',
-  WITHDRAWN: 'Withdrawn',
-}
+export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = messages.applicationStatus as Record<ApplicationStatus, string>
 
 export const APPLICATION_STATUS_COLORS: Record<ApplicationStatus, string> = {
   SAVED: 'bg-surface-100 text-surface-700',
@@ -138,38 +104,36 @@ export type MatchCategory =
   | 'ELIGIBILITY_UNKNOWN'
   | 'NOT_ELIGIBLE'
 
-export const MATCH_CATEGORY_LABELS: Record<MatchCategory, string> = {
-  ELIGIBLE: 'Eligible',
-  STRONG_MATCH: 'Strong Match',
-  POTENTIAL_MATCH: 'Potential Match',
-  ELIGIBILITY_UNKNOWN: 'Eligibility Unknown',
-  NOT_ELIGIBLE: 'Not Eligible',
-}
+export const MATCH_CATEGORY_LABELS: Record<MatchCategory, string> = messages.matchCategory as Record<MatchCategory, string>
 
 export const MATCH_CATEGORY_COLORS: Record<MatchCategory, string> = {
-  ELIGIBLE: 'text-success-600 bg-success-50',
-  STRONG_MATCH: 'text-brand-700 bg-brand-50',
+  STRONG_MATCH: 'text-success-700 bg-success-50',
+  ELIGIBLE: 'text-brand-700 bg-brand-50',
   POTENTIAL_MATCH: 'text-warning-600 bg-warning-50',
   ELIGIBILITY_UNKNOWN: 'text-surface-600 bg-surface-100',
   NOT_ELIGIBLE: 'text-danger-600 bg-danger-50',
 }
 
 export interface MatchFactor {
+  id: string
+  /** Human label, e.g. "Country", "Education". */
   criterion: string
-  status: 'PASS' | 'FAIL' | 'UNKNOWN' | 'PARTIAL'
+  tier: 'HARD' | 'STATED' | 'PREFERENCE'
+  verdict: 'PASS' | 'FAIL' | 'UNKNOWN' | 'NOT_STATED'
   message: string
-  isMandatory: boolean
-  weight: number
 }
 
 export interface MatchResult {
-  score: number          // 0–100
+  /** 0-100 integer. 0 when not eligible; at most 59 when eligibility is unknown. */
+  score: number
   category: MatchCategory
+  availability: { state: string; message: string }
   factors: MatchFactor[]
   whyMatch: string[]
   needsConfirmation: string[]
   whyNotQualify: string[]
-  calculatedAt: string
+  /** True when no preference could be evaluated and the neutral midpoint was used. */
+  neutralAlignment: boolean
 }
 
 // ─── Opportunity (enriched client type) ──────────────────────────────────────
@@ -204,6 +168,7 @@ export interface OpportunityWithCategory {
   maxEducationLevel: EducationLevel | null
   requiredFields: string[] | null
   gpaRequirement: number | null
+  gpaScale: number | null
   minAge: number | null
   maxAge: number | null
   minExperience: number | null
@@ -245,8 +210,10 @@ export interface UserProfileData {
   dateOfBirth: Date | null
   preferredLanguage: string | null
   timeZone: string | null
+  locale: string | null
   displayCurrency: string | null
   lastSeenAt: Date | null
+  previousSeenAt: Date | null
   educationLevel: EducationLevel | null
   institution: string | null
   degree: string | null
@@ -281,8 +248,9 @@ export interface UserProfileData {
 export interface ChecklistItem {
   id: string
   label: string
-  completed: boolean
-  dueDate?: string | null
+  done: boolean
+  /** 'listing' = taken from the opportunity's stated requirements; 'user' = added by the user; 'step' = generic step. */
+  source: 'listing' | 'user' | 'step'
 }
 
 export interface ApplicationWithOpportunity {
@@ -293,18 +261,11 @@ export interface ApplicationWithOpportunity {
   startedAt: Date
   submittedAt: Date | null
   decisionAt: Date | null
+  /** User's own deadline, e.g. a course-specific date. Overrides the listing's closing date. */
   deadline: Date | null
   notes: string | null
   checklist: ChecklistItem[]
+  updatedAt: Date
   opportunity: OpportunityWithCategory
 }
 
-// ─── Dashboard Stats ───────────────────────────────────────────────────────────
-
-export interface DashboardStats {
-  newMatches: number
-  upcomingDeadlines: number
-  activeApplications: number
-  savedCount: number
-  newFullyFunded: number
-}

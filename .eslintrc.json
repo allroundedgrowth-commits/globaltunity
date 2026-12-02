@@ -1,0 +1,24 @@
+{
+  "extends": ["next/core-web-vitals"],
+  "rules": {
+    "no-restricted-imports": ["error", { "patterns": [
+      { "group": ["@prisma/client"], "importNames": ["PrismaClient"], "message": "Only src/lib/db may create or use the Prisma client." }
+    ] }]
+  },
+  "overrides": [
+    {
+      "files": ["src/lib/eligibility/**/*.ts", "src/lib/matching/**/*.ts", "src/lib/search/**/*.ts", "src/lib/applications/logic.ts"],
+      "excludedFiles": ["**/__tests__/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [
+          { "group": ["@prisma/*", "next", "next/*", "react", "react-dom", "@/lib/db/*", "@/lib/services/*", "@/lib/auth/*", "openai"],
+            "message": "Engine modules must stay pure: no database, framework, auth or network imports (spec 01 R1)." }
+        ] }]
+      }
+    },
+    {
+      "files": ["src/lib/db/**/*.ts", "prisma/**/*.ts", "scripts/**/*.ts", "src/**/__tests__/**/*.ts", "e2e/**/*.ts"],
+      "rules": { "no-restricted-imports": "off" }
+    }
+  ]
+}

@@ -28,3 +28,18 @@ This file records actual usage for the Kiroween submission. Entries are added on
 - A fast-check property ("removing a fact never moves the verdict toward PASS") found a real bug: a missing residence passed an opportunity that excludes some residents. Fixed and added a regression test.
 - An e2e test with an Indian time zone found a hydration bug that left server-locale dates on screen. Fixed; added a Brazilian locale test.
 - Tests: 43 unit/property/integration (Vitest), 15 end-to-end (Playwright), all passing on a production build.
+
+## 2026-12-02 (Phases 3-6)
+- Built the eligibility engine (spec 06) and the matching engine (spec 07) as pure modules, enforced by an ESLint rule that blocks database, framework and network imports in them.
+- Property tests cover all nine spec 07 invariants plus one added during the work, run at up to 5,000 cases each. They found:
+  - a neutral score of exactly 70 being labelled Strong Match for a profile with almost nothing filled in (fixed: Strong Match now needs real evidence);
+  - a time-zone conversion error in the US spring-forward hour (fixed).
+- The integration tests found that the checklist builder dropped "CV" because it was too short (fixed).
+- Built the assistant behind a provider interface, with a data-only fallback. Unit tests check that the prompt never contains date of birth, name, email or achievements.
+- Built the application tracker, the Radar dashboard (every figure from a query), the admin area with three layers of role checks, reports, submissions, duplicates, categories, roles and an audit log.
+- Phase 6:
+  - An axe-core scan found 40+ contrast failures across public, signed-in and admin pages. Fixed by darkening the grey, warning, success and danger tokens and underlining links inside text; now 0 WCAG A/AA violations on every page scanned at 375px and 1280px.
+  - `npm audit` found high advisories in Zod and PostCSS. Upgraded Zod to v4 and the OpenAI SDK to v7, and overrode PostCSS; now 0 production vulnerabilities.
+  - Ran the PostgreSQL migration against a real local PostgreSQL 19 server.
+- Final state: 131 Vitest tests (unit, property, integration) and 33 Playwright tests pass on a production build; typecheck and lint are clean.
+- Not done: the hooks in `.kiro/hooks` have still not run inside a live Kiro IDE session, and CI has not run because the repository is not pushed.

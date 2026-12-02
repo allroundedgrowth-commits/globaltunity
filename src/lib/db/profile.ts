@@ -49,6 +49,16 @@ export async function updateProfile(userId: string, data: Record<string, unknown
   return toProfileData(row)
 }
 
-export async function touchLastSeen(userId: string, at = new Date()) {
-  await prisma.userProfile.updateMany({ where: { userId }, data: { lastSeenAt: at } })
+const VISIT_GAP_MS = 30 * 60 * 1000
+
+/**
+ * Starts a new visit when the last one began more than 30 minutes ago. The start of
+ * the previous visit becomes the "new since your last visit" reference point, so
+ * reloading the dashboard does not reset what counts as new.
+ */
+export async function touchVisit(userId: string, now = new Date()) {
+  const p = await prisma.userProfile.findUnique({ where: { userId }, select: { lastSeenAt: true } })
+  if (!p) return
+  if (p.lastSeenAt && now.getTime() - p.lastSeenAt.getTime() < VISIT_GAP_MS) return
+  await prisma.userProfile.updateMany({ where: { userId }, data: { previousSeenAt: p.lastSeenAt, lastSeenAt: now } })
 }

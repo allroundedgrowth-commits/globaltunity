@@ -2,25 +2,9 @@ import { describe, it, expect } from 'vitest'
 import fc from 'fast-check'
 import { educationMatches, fieldMatches, listFilter, paginate, scalarWhere, sortItems } from '../filter'
 import { parseSearchParams } from '../params'
-import type { OpportunityWithCategory } from '@/types'
+import { makeOpportunity } from '@/test/fixtures'
 
-let n = 0
-function opp(o: Partial<OpportunityWithCategory> = {}): OpportunityWithCategory {
-  n++
-  return {
-    id: `id${String(n).padStart(3, '0')}`, slug: `s${n}`, title: `T${n}`, providerName: 'P', providerUrl: null, categoryId: 'c',
-    category: { id: 'c', slug: 'scholarships', name: 'Scholarships', icon: null, color: null },
-    shortDescription: '', fullDescription: '', benefits: null, fundingType: 'UNKNOWN', fundingAmount: null, fundingCurrency: null,
-    fundingDetails: null, eligibleCountries: null, eligibleCitizenship: null, excludedCountries: null, excludedCitizenship: null,
-    countryMatch: 'ALL_LISTED', minEducationLevel: null, maxEducationLevel: null, requiredFields: null, gpaRequirement: null,
-    minAge: null, maxAge: null, minExperience: null, requiredSkills: null, otherRequirements: null, applicationRequirements: null,
-    officialUrl: null, applicationUrl: 'https://example.org', openingDate: null, closingDate: null, timeZone: null,
-    applicationCycle: 'UNKNOWN', eligibilityNotes: null, verificationStatus: 'UNVERIFIED', lastVerifiedAt: null, sourceUrl: null,
-    sourceOrg: null, sourceCheckedAt: null, sourceNotes: null, isInPerson: true, status: 'ACTIVE', isFullyFunded: false,
-    isRemote: false, isFeatured: false, viewCount: 0, createdAt: new Date('2026-01-01'), updatedAt: new Date('2026-01-01'),
-    ...o,
-  }
-}
+const opp = makeOpportunity
 
 describe('parseSearchParams', () => {
   it('keeps valid values and silently drops invalid ones', () => {
@@ -45,6 +29,10 @@ describe('scalarWhere', () => {
     const w = scalarWhere({ closesWithin: 7 }, now) as { AND: { closingDate: { gte: Date; lte: Date } }[] }
     expect(w.AND[0].closingDate.gte).toEqual(now)
     expect(w.AND[0].closingDate.lte).toEqual(new Date('2026-12-09T00:00:00Z'))
+  })
+  it('adds case-insensitive mode only when asked (PostgreSQL)', () => {
+    expect(JSON.stringify(scalarWhere({ q: 'gates' }, now))).not.toContain('insensitive')
+    expect(JSON.stringify(scalarWhere({ q: 'gates' }, now, { insensitive: true }))).toContain('"mode":"insensitive"')
   })
   it('treats missing age bounds as no restriction', () => {
     expect(JSON.stringify(scalarWhere({ age: 30 }, now))).toContain('"minAge":null')

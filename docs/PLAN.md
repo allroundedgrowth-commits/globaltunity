@@ -1,6 +1,6 @@
 # Globetunity: Architecture and Implementation Plan
 
-Status: proposal for review. Date: 2026-12-02.
+Status: approved 2026-12-02; phases 1-6 implemented. See section 9 for what is done and what is not.
 
 ## 1. Current state (honest inventory)
 
@@ -142,3 +142,28 @@ Scope cuts if time is short (in order): document upload, currency conversion UI 
 1. Verified-source pass over the 15 seed records (fetch each official page, record the source and date).
 2. Production database and host (Postgres on Neon/Railway, deploy on Vercel or similar).
 3. Email provider for password reset.
+
+## 9. Status at end of Phase 6 (2026-12-02)
+
+| Phase | State |
+|---|---|
+| 1 Foundation | Done |
+| 2 Discovery | Done. 15 seed records checked against sources: 11 awaiting review, 4 not verified |
+| 3 Intelligence | Done. Assistant tested with injected fakes and the fallback; never run with a real model key |
+| 4 Applications | Done |
+| 5 Admin | Done, including submissions, reports, duplicates, roles, audit log |
+| 6 Polish | Done except deployment and CI runs, which need the GitHub repo and a host |
+
+Definition of done (section 20 of the brief): each of the 12 user steps and the admin add/edit/verify flow is covered by a passing end-to-end test.
+
+Deviations from this plan, all recorded in the specs:
+- Category rule: the neutral score (nothing to compare) never gives STRONG_MATCH.
+- Country model gained `excludedCitizenship` and `countryMatch` (residence OR citizenship) from real records.
+- `applicationCycle` added for programmes closed between rounds.
+- `previousSeenAt` added so "new since last visit" survives page reloads.
+
+Open:
+- Push to GitHub and run CI (blocked: the GitHub account is not connected to this Kiro session).
+- Choose a host and deploy (docs/DEPLOYMENT.md).
+- Before public launch: shared rate-limit store, email provider, admin 2FA (docs/SECURITY_REVIEW.md).
+- Verify the 15 seed records as an admin, and add more records.

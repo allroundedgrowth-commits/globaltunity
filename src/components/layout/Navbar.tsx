@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { buttonClass } from '@/components/ui/button-styles'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
-import { Globe, Menu, X, ChevronDown, User, LogOut, LayoutDashboard, Settings } from 'lucide-react'
+import { Globe, Menu, X, ChevronDown, User, LogOut, LayoutDashboard, Settings, ClipboardList, Bookmark } from 'lucide-react'
 import { cn } from '@/lib/utils/format'
 import { logoutAction } from '@/lib/auth/actions'
 
@@ -95,6 +95,20 @@ export function Navbar({ user }: NavbarProps) {
                         <LayoutDashboard size={15} /> Dashboard
                       </Link>
                       <Link
+                        href="/applications"
+                        className="flex items-center gap-2.5 px-3 py-2 text-sm text-surface-700 hover:bg-surface-50"
+                        onClick={() => setUserMenuOpen(false)}
+                      >
+                        <ClipboardList size={15} /> My applications
+                      </Link>
+                      <Link
+                        href="/saved"
+                        className="flex items-center gap-2.5 px-3 py-2 text-sm text-surface-700 hover:bg-surface-50"
+                        onClick={() => setUserMenuOpen(false)}
+                      >
+                        <Bookmark size={15} /> Saved
+                      </Link>
+                      <Link
                         href="/profile"
                         className="flex items-center gap-2.5 px-3 py-2 text-sm text-surface-700 hover:bg-surface-50"
                         onClick={() => setUserMenuOpen(false)}
@@ -157,6 +171,9 @@ export function Navbar({ user }: NavbarProps) {
               {user ? (
                 <>
                   <Link href="/dashboard" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>Dashboard</Link>
+                  <Link href="/applications" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>My applications</Link>
+                  <Link href="/saved" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>Saved</Link>
+                  <Link href="/profile" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>My profile</Link>
                   <form action={logoutAction}><button type="submit" className="block w-full text-left px-3 py-2 text-sm text-danger-600">Sign out</button></form>
                 </>
               ) : (

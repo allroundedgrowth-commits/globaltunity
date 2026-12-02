@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { COUNTRIES, getCountriesByRegion } from '@/lib/utils/countries'
 
 interface BaseProps {
@@ -23,12 +24,20 @@ export function FieldShell({ name, label, error, hint, children }: BaseProps & {
   )
 }
 
+const fold = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
 export function CountrySelect({
   value, onChange, optional, ...base
 }: BaseProps & { value: string; onChange: (v: string) => void; optional?: boolean }) {
-  const regions = [...getCountriesByRegion().entries()].sort(([a], [b]) => a.localeCompare(b))
+  const [q, setQ] = useState('')
+  const regions = [...getCountriesByRegion().entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([r, list]) => [r, list.filter((c) => !q || fold(c.name).includes(fold(q)) || c.code === q.toUpperCase() || c.code === value)] as const)
+    .filter(([, list]) => list.length)
   return (
     <FieldShell {...base}>
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type to filter countries"
+        aria-label="Filter countries" aria-controls={base.name} className="input mb-1.5 py-1.5 text-sm" />
       <select
         id={base.name} name={base.name} value={value} onChange={(e) => onChange(e.target.value)}
         className="input" aria-invalid={!!base.error} aria-describedby={base.error ? `${base.name}-err` : undefined}

@@ -5,6 +5,7 @@ import { STEPS, TOTAL_STEPS } from '@/lib/profile/schema'
 import { toFormValues } from '@/lib/profile/form-values'
 import { completeness } from '@/lib/services/profile'
 import { ProfileSectionForm } from '@/components/profile/ProfileSectionForm'
+import { DeleteAccount } from '@/components/profile/DeleteAccount'
 
 export const metadata = { title: 'My profile' }
 
@@ -32,6 +33,10 @@ export default async function ProfilePage() {
             </div>
           </details>
         ))}
+        <details className="card border-danger-100">
+          <summary className="p-5 cursor-pointer font-semibold text-danger-600 select-none">Delete account</summary>
+          <div className="px-5 pb-5"><DeleteAccount /></div>
+        </details>
       </div>
     </div>
   )

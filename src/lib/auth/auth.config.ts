@@ -3,7 +3,7 @@
 import type { NextAuthConfig } from 'next-auth'
 import type { UserRole } from '@/types'
 
-const PROTECTED_PREFIXES = ['/dashboard', '/profile', '/applications', '/saved', '/onboarding']
+const PROTECTED_PREFIXES = ['/dashboard', '/profile', '/applications', '/saved', '/onboarding', '/submit']
 
 export const authConfig = {
   session: { strategy: 'jwt', maxAge: 60 * 60 * 24 * 14 },

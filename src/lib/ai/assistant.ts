@@ -1,178 +1,71 @@
-// Globetunity AI Assistant
-// Uses OpenAI when available; falls back to rule-based responses
+// Globetunity Assistant (spec 08). Answers are grounded in the stored record and the
+// engine's result. The model explains; it never decides eligibility.
 
-import type { OpportunityWithCategory, UserProfileData } from '@/types'
+import type { MatchResult, OpportunityWithCategory, UserProfileData } from '@/types'
+import { matchBlock, opportunityBlock, profileBlock, profileSubset } from './context'
+import { fallbackAnswer } from './fallback'
+import { getProvider, type ChatMessage } from './provider'
+import { logger } from '@/lib/logger'
 
-const SYSTEM_PROMPT = `You are the Globetunity Assistant, an intelligent helper on the Globetunity platform.
-
-Globetunity connects people worldwide with opportunities: scholarships, fellowships, grants, internships, 
-research programmes, competitions, accelerators, and more.
-
-Your role:
-- Help users understand opportunities and their eligibility
-- Guide users on application requirements and preparation
-- Explain match scores and eligibility criteria clearly
-- Suggest how users can strengthen their applications
-- Always cite information from the actual opportunity data provided
-- Clearly distinguish between official requirements and your recommendations
-
-Rules you must follow:
-- NEVER invent requirements, funding amounts, or deadlines
-- NEVER guarantee acceptance or eligibility
-- If information is missing or unclear, say so explicitly
-- Keep responses concise, helpful, and actionable
-- Use plain language accessible to users worldwide
-- When providing links or contacts, only use those from the opportunity data`
-
-export interface AssistantMessage {
-  role: 'user' | 'assistant'
-  content: string
+export interface AssistantAnswer {
+  /** Text taken from the stored record or the eligibility engine. */
+  official: string
+  /** Model-written advice. Empty when the fallback answered. */
+  suggestions: string
+  source: 'ai' | 'fallback'
 }
 
-export async function askAssistant(
-  question: string,
-  history: AssistantMessage[],
-  opportunity?: OpportunityWithCategory,
-  profile?: UserProfileData
-): Promise<string> {
-  const apiKey = process.env.OPENAI_API_KEY
+export const SYSTEM_PROMPT = `You are the Globetunity Assistant. You help people anywhere in the world understand one opportunity and their eligibility for it.
 
-  if (!apiKey) {
-    return generateRuleBasedResponse(question, opportunity, profile)
-  }
+Rules:
+- Use only the OFFICIAL RECORD and ELIGIBILITY RESULT below. Never invent requirements, amounts, dates, links or contacts.
+- Eligibility is decided by the ELIGIBILITY RESULT. Repeat its category; never contradict or upgrade it. If it says something needs confirmation, say so.
+- When a fact is "Not stated", say it is not stated and point to the official application link.
+- Never promise acceptance.
+- Write in plain, short sentences. The reader may not be a native English speaker.
 
-  // Build context
-  let contextBlock = ''
+Answer in exactly two sections, with these headings on their own lines:
+FROM THE RECORD:
+(facts from the record or eligibility result that answer the question)
+SUGGESTIONS:
+(your practical advice, clearly as advice; may be "None")`
 
-  if (opportunity) {
-    contextBlock += `\n\n## Opportunity: ${opportunity.title}
-Provider: ${opportunity.providerName}
-Category: ${opportunity.category.name}
-Funding: ${opportunity.fundingType}${opportunity.fundingAmount ? ` — ${opportunity.fundingCurrency} ${opportunity.fundingAmount.toLocaleString()}` : ''}
-Description: ${opportunity.shortDescription}
-Eligible Countries: ${opportunity.eligibleCountries?.join(', ') || 'Not specified'}
-Education Required: ${opportunity.minEducationLevel || 'Not specified'}
-Closing Date: ${opportunity.closingDate ? new Date(opportunity.closingDate).toLocaleDateString() : 'Not specified'}
-Application URL: ${opportunity.applicationUrl}
-${opportunity.benefits ? `Benefits: ${opportunity.benefits}` : ''}
-${opportunity.applicationRequirements ? `Application Requirements: ${opportunity.applicationRequirements}` : ''}`
-  }
+function split(text: string): { official: string; suggestions: string } | null {
+  const m = text.match(/FROM THE RECORD:\s*([\s\S]*?)\s*SUGGESTIONS:\s*([\s\S]*)$/i)
+  if (!m) return null
+  return { official: m[1].trim(), suggestions: m[2].trim().replace(/^none\.?$/i, '') }
+}
 
-  if (profile) {
-    contextBlock += `\n\n## User Profile
-Country of Residence: ${profile.countryOfResidence || 'Not set'}
-Citizenship: ${profile.countryOfCitizenship || 'Not set'}
-Education Level: ${profile.educationLevel || 'Not set'}
-Field of Study: ${profile.fieldOfStudy || 'Not set'}
-Skills: ${profile.skills?.join(', ') || 'Not set'}
-Years of Experience: ${profile.yearsOfExperience ?? 'Not set'}`
-  }
+export async function askAssistant(input: {
+  question: string
+  history: ChatMessage[]
+  opportunity: OpportunityWithCategory
+  match: MatchResult | null
+  profile: UserProfileData | null
+  now: Date
+}): Promise<AssistantAnswer> {
+  const { question, history, opportunity, match, profile, now } = input
+  const provider = getProvider()
+  const fallback = (): AssistantAnswer => ({ official: fallbackAnswer(question, opportunity, match), suggestions: '', source: 'fallback' })
+  if (!provider) return fallback()
 
-  const messages = [
-    { role: 'system' as const, content: SYSTEM_PROMPT + contextBlock },
-    ...history.map((m) => ({ role: m.role, content: m.content })),
-    { role: 'user' as const, content: question },
-  ]
+  const context = [
+    'OFFICIAL RECORD:', opportunityBlock(opportunity),
+    '', 'ELIGIBILITY RESULT:', match ? matchBlock(match) : 'Not available: the user has no profile.',
+    '', 'USER PROFILE (partial):', profile ? profileBlock(profileSubset(profile, now)) : 'Not available.',
+  ].join('\n')
 
   try {
-    const { default: OpenAI } = await import('openai')
-    const openai = new OpenAI({ apiKey })
-
-    const completion = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
-      messages,
-      max_tokens: 600,
-      temperature: 0.4,
-    })
-
-    return completion.choices[0]?.message?.content ?? 'I could not generate a response. Please try again.'
+    const text = await provider.complete([
+      { role: 'system', content: `${SYSTEM_PROMPT}\n\n${context}` },
+      ...history.slice(-10),
+      { role: 'user', content: question },
+    ])
+    const parts = split(text)
+    // A reply that ignores the required structure cannot be labelled safely.
+    return parts ? { ...parts, source: 'ai' } : fallback()
   } catch (err) {
-    console.error('OpenAI error:', err)
-    return generateRuleBasedResponse(question, opportunity, profile)
+    logger.warn('assistant provider failed, using fallback', { err })
+    return fallback()
   }
-}
-
-// Rule-based fallback when OpenAI is unavailable
-function generateRuleBasedResponse(
-  question: string,
-  opportunity?: OpportunityWithCategory,
-  profile?: UserProfileData
-): string {
-  const q = question.toLowerCase()
-
-  if (!opportunity) {
-    if (q.includes('match') || q.includes('eligible')) {
-      return "To check your eligibility for a specific opportunity, please open that opportunity's detail page and I'll analyze your profile against its requirements."
-    }
-    return "I'm here to help you find and understand global opportunities. Try asking me about specific opportunities, eligibility requirements, or how to prepare your application."
-  }
-
-  if (q.includes('eligible') || q.includes('qualify') || q.includes('can i apply')) {
-    const parts: string[] = [`Here's what I know about eligibility for **${opportunity.title}**:`]
-
-    if (opportunity.eligibleCountries) {
-      const countries = opportunity.eligibleCountries.includes('ALL')
-        ? 'All countries'
-        : opportunity.eligibleCountries.slice(0, 5).join(', ') +
-          (opportunity.eligibleCountries.length > 5 ? ` and ${opportunity.eligibleCountries.length - 5} more` : '')
-      parts.push(`🌍 **Eligible countries:** ${countries}`)
-    }
-
-    if (opportunity.minEducationLevel) {
-      parts.push(`🎓 **Education required:** ${opportunity.minEducationLevel} or above`)
-    }
-
-    if (opportunity.minAge || opportunity.maxAge) {
-      parts.push(`📅 **Age requirement:** ${opportunity.minAge || ''}${opportunity.maxAge ? `–${opportunity.maxAge}` : '+'}`)
-    }
-
-    if (profile) {
-      parts.push(`\nBased on your profile, please check your match score on this page for a detailed eligibility breakdown.`)
-    } else {
-      parts.push(`\nSign in and complete your profile to get a personalized eligibility assessment.`)
-    }
-
-    return parts.join('\n')
-  }
-
-  if (q.includes('document') || q.includes('require') || q.includes('need')) {
-    if (opportunity.applicationRequirements) {
-      return `**Application requirements for ${opportunity.title}:**\n\n${opportunity.applicationRequirements}`
-    }
-    return `The specific document requirements for ${opportunity.title} are not listed in our database. Visit the official page at ${opportunity.applicationUrl} for the complete requirements.`
-  }
-
-  if (q.includes('funded') || q.includes('funding') || q.includes('money') || q.includes('stipend')) {
-    const parts = [`**Funding information for ${opportunity.title}:**\n`]
-    parts.push(`Type: ${opportunity.fundingType.replace('_', ' ')}`)
-    if (opportunity.fundingAmount) {
-      parts.push(`Amount: ${opportunity.fundingCurrency || 'USD'} ${opportunity.fundingAmount.toLocaleString()}`)
-    }
-    if (opportunity.fundingDetails) {
-      parts.push(`Details: ${opportunity.fundingDetails}`)
-    }
-    if (opportunity.benefits) {
-      parts.push(`\nBenefits include: ${opportunity.benefits}`)
-    }
-    return parts.join('\n')
-  }
-
-  if (q.includes('deadline') || q.includes('when') || q.includes('close')) {
-    if (opportunity.closingDate) {
-      const d = new Date(opportunity.closingDate)
-      const now = new Date()
-      const days = Math.ceil((d.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
-      if (days < 0) {
-        return `The application deadline for **${opportunity.title}** has passed (it closed on ${d.toLocaleDateString()}).`
-      }
-      return `The application deadline for **${opportunity.title}** is **${d.toLocaleDateString()}** — that's ${days} days from today. Don't wait too long to start your application!`
-    }
-    return `The closing date for **${opportunity.title}** is not currently listed. Check the official page: ${opportunity.applicationUrl}`
-  }
-
-  if (q.includes('apply') || q.includes('application') || q.includes('how')) {
-    return `To apply for **${opportunity.title}**:\n\n1. Visit the official application page: ${opportunity.applicationUrl}\n2. Review all requirements carefully before starting\n3. Use the Application Tracker on Globetunity to manage your progress\n4. Save important documents before you begin\n\nWould you like help preparing specific parts of your application?`
-  }
-
-  return `I can help you with questions about **${opportunity.title}**. Try asking about:\n- Eligibility requirements\n- Application documents needed\n- Funding and benefits\n- Application deadline\n- How to apply`
 }

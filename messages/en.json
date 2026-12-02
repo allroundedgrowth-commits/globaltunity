@@ -1,0 +1,51 @@
+{
+  "education": {
+    "SECONDARY": "Secondary School",
+    "UNDERGRADUATE": "Undergraduate",
+    "POSTGRADUATE": "Postgraduate (Masters)",
+    "PHD": "PhD / Doctorate",
+    "POSTDOC": "Postdoctoral",
+    "PROFESSIONAL": "Professional",
+    "OTHER": "Other"
+  },
+  "funding": {
+    "FULLY_FUNDED": "Fully Funded",
+    "PARTIAL_FUNDING": "Partial Funding",
+    "STIPEND": "Stipend",
+    "PRIZE": "Prize / Award",
+    "GRANT": "Grant",
+    "NO_FUNDING": "No Funding",
+    "UNKNOWN": "Funding TBC"
+  },
+  "applicationStatus": {
+    "SAVED": "Saved",
+    "PREPARING": "Preparing",
+    "READY_TO_APPLY": "Ready to Apply",
+    "APPLIED": "Applied",
+    "INTERVIEW": "Interview",
+    "SHORTLISTED": "Shortlisted",
+    "ACCEPTED": "Accepted",
+    "REJECTED": "Rejected",
+    "WITHDRAWN": "Withdrawn"
+  },
+  "matchCategory": {
+    "ELIGIBLE": "Eligible",
+    "STRONG_MATCH": "Strong Match",
+    "POTENTIAL_MATCH": "Potential Match",
+    "ELIGIBILITY_UNKNOWN": "Eligibility Unknown",
+    "NOT_ELIGIBLE": "Not Eligible"
+  },
+  "cycle": {
+    "OPEN": "Applications open",
+    "CLOSED": "Closed for this round",
+    "ROLLING": "Rolling applications",
+    "UNKNOWN": "Round status not confirmed"
+  },
+  "verification": {
+    "VERIFIED": "Verified",
+    "PENDING": "Checked, awaiting review",
+    "UNVERIFIED": "Not verified",
+    "EXPIRED": "Expired",
+    "ARCHIVED": "Archived"
+  }
+}

@@ -16,11 +16,12 @@ export function Footer() {
       { href: '/auth/register', label: 'Create an account' },
       { href: '/auth/login', label: 'Sign in' },
       { href: '/dashboard', label: 'Dashboard' },
+      { href: '/submit', label: 'Submit an opportunity' },
     ],
   }
 
   return (
-    <footer className="bg-surface-950 text-surface-400">
+    <footer className="bg-surface-950 text-surface-300">
       <div className="container-page py-16">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
           {/* Brand */}
@@ -37,7 +38,7 @@ export function Footer() {
               Connecting ambitious people worldwide with scholarships, fellowships, grants, 
               internships, and opportunities that match their goals.
             </p>
-            <p className="text-xs font-medium text-surface-500 mb-3">
+            <p className="text-xs font-medium text-surface-300 mb-3">
               Your World. Your Opportunities.
             </p>
           </div>

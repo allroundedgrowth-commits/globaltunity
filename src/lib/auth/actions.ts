@@ -5,16 +5,17 @@ import { createHash, randomBytes } from 'node:crypto'
 import { AuthError } from 'next-auth'
 import { headers } from 'next/headers'
 import prisma from '@/lib/db/client'
-import { rateLimit } from '@/lib/rate-limit'
-import { signIn, signOut } from './index'
+import { clientAddress, perClient, rateLimit } from '@/lib/rate-limit'
+import { env } from '@/lib/env'
+import { logger } from '@/lib/logger'
+import { auth, signIn, signOut } from './index'
+import { z } from 'zod'
 import { registerSchema, loginSchema, forgotSchema, resetSchema } from './schemas'
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string; field?: string }
 
 async function clientKey(scope: string, extra = '') {
-  const h = await headers()
-  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
-  return `${scope}:${ip}:${extra}`
+  return `${scope}:${clientAddress(await headers())}:${extra}`
 }
 
 const hashToken = (t: string) => createHash('sha256').update(t).digest('hex')
@@ -27,7 +28,7 @@ export async function registerAction(raw: unknown): Promise<ActionResult> {
   }
   const { name, email, password } = parsed.data
 
-  if (!rateLimit(await clientKey('register'), 10, 60 * 60 * 1000).ok) {
+  if (!rateLimit(await clientKey('register'), perClient(10, 300), 60 * 60 * 1000).ok) {
     return { ok: false, error: 'Too many attempts. Try again later.' }
   }
 
@@ -87,8 +88,11 @@ export async function forgotPasswordAction(raw: unknown): Promise<ActionResult> 
       data: { userId: user.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + 60 * 60 * 1000) },
     })
     // No email provider yet. In development, log the link; never do this in production.
-    if (process.env.NODE_ENV !== 'production') {
-      console.info(`[dev] password reset link: ${process.env.NEXT_PUBLIC_APP_URL}/auth/reset-password?token=${token}`)
+    if (env().NODE_ENV !== 'production') {
+      // Development only: no email provider yet. Never logged in production.
+      console.info(`[dev] password reset link: ${env().NEXT_PUBLIC_APP_URL}/auth/reset-password?token=${token}`)
+    } else {
+      logger.warn('password reset requested but no email provider is configured')
     }
   }
   return { ok: true, message: GENERIC_RESET }
@@ -113,4 +117,22 @@ export async function resetPasswordAction(raw: unknown): Promise<ActionResult> {
     }),
   ])
   return { ok: true, message: 'Password updated. You can sign in now.' }
+}
+
+/** Deletes the account and all its data (cascade). Requires the current password. */
+export async function deleteAccountAction(raw: unknown): Promise<ActionResult> {
+  const parsed = z.object({ password: z.string().min(1).max(72), confirm: z.literal('DELETE') }).safeParse(raw)
+  if (!parsed.success) return { ok: false, error: 'Type DELETE and enter your password to confirm' }
+  const session = await auth()
+  if (!session?.user?.id) return { ok: false, error: 'Sign in again to delete your account' }
+  if (!rateLimit(await clientKey('delete', session.user.id), 5, 60 * 60 * 1000).ok) return { ok: false, error: 'Too many attempts. Try again later.' }
+
+  const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { password: true, role: true } })
+  if (!user?.password || !(await bcrypt.compare(parsed.data.password, user.password))) return { ok: false, error: 'Password is incorrect' }
+  if (user.role === 'SUPER_ADMIN' && (await prisma.user.count({ where: { role: 'SUPER_ADMIN' } })) <= 1) {
+    return { ok: false, error: 'You are the only super admin. Make someone else super admin first.' }
+  }
+  await prisma.user.delete({ where: { id: session.user.id } })
+  await signOut({ redirectTo: '/?deleted=1' })
+  return { ok: true }
 }

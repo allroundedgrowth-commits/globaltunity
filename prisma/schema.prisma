@@ -24,6 +24,7 @@ model User {
   plan          String    @default("FREE") // FREE | PRO | ORG
   resetTokens   PasswordResetToken[]
   reports       OpportunityReport[]
+  submissions   OpportunitySubmission[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -90,8 +91,10 @@ model UserProfile {
   dateOfBirth          DateTime?
   preferredLanguage    String?   @default("en")
   timeZone             String?   // IANA, e.g. Africa/Lagos
+  locale               String?   // BCP 47, e.g. en-GB, pt-BR; formats dates and numbers
   displayCurrency      String?   // ISO 4217
-  lastSeenAt           DateTime?
+  lastSeenAt           DateTime? // start of the current visit
+  previousSeenAt       DateTime? // start of the visit before; "new since last visit" compares to this
 
   // B. Education
   educationLevel    String?  // EducationLevel enum values
@@ -170,6 +173,7 @@ model Opportunity {
   maxEducationLevel String?  // EducationLevel enum
   requiredFields    String?  // JSON: string[]
   gpaRequirement    Float?
+  gpaScale          Float?  // scale of gpaRequirement, e.g. 4 or 100; compared only to profiles on the same scale
 
   // Other requirements
   minAge            Int?
@@ -278,6 +282,7 @@ model Application {
   opportunity Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
 
   @@unique([userId, opportunityId])
+  @@index([userId, status])
   @@map("applications")
 }
 
@@ -338,4 +343,24 @@ model AuditLog {
 
   @@index([entity, entityId])
   @@map("audit_logs")
+}
+
+/// A listing proposed by a user or organisation. Nothing is published until an admin approves it.
+model OpportunitySubmission {
+  id            String    @id @default(cuid())
+  userId        String?
+  payload       String    // JSON, validated against opportunityInputSchema on submit and again on approval
+  title         String    // copied out of payload for listing
+  submitterRole String?   // e.g. "programme staff", "student" — free text from the form
+  status        String    @default("OPEN") // OPEN | APPROVED | REJECTED
+  reviewNote    String?
+  reviewedBy    String?
+  reviewedAt    DateTime?
+  opportunityId String?   // set when approved
+  createdAt     DateTime  @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@map("opportunity_submissions")
 }

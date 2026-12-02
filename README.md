@@ -1,24 +1,30 @@
 # Globetunity
 
-**Your World. Your Opportunities.** A global platform for discovering scholarships, fellowships, grants, internships and other opportunities, checking eligibility against your profile, and tracking applications. Built for Kiroween 2026.
+**Your World. Your Opportunities.** Find scholarships, fellowships, grants, internships and other opportunities worldwide, see whether you qualify and why, and track your applications. Built for Kiroween 2026.
 
-## Status
+## What it does
 
-Phase 1 of 6 (foundation) is done: registration, login, password reset, role-protected routes, and progressive onboarding for any country. See [`docs/PLAN.md`](docs/PLAN.md) for the full plan and [`.kiro/specs`](.kiro/specs) for per-feature requirements, design and task lists.
+- **Discover.** Search and filter by country of residence, citizenship, education, field, funding, deadline, age, experience, format and checking status. Every listing shows where its information came from and when it was checked.
+- **Qualify.** A deterministic engine compares each listing's stated rules with your profile and returns a 0–100 score and a label (Strong Match, Eligible, Potential Match, Eligibility Unknown, Not Eligible). Each result lists why you match, what needs confirming and why you may not qualify. A failed required rule always means Not Eligible, and missing data is never treated as a pass.
+- **Ask.** An assistant answers questions about a listing from the stored record and your eligibility result, keeping facts from the listing apart from AI suggestions. Without an API key it answers from the stored data alone.
+- **Apply.** Track applications with a checklist built from the listing's stated requirements, your own deadlines, notes, statuses and the Radar dashboard. Every number on the dashboard is counted from your data.
+- **Administer.**
+  - Add and edit listings, and verify them against the official source (with an audit trail).
+  - Review user reports and submissions.
+  - Find possible duplicates.
+  - Manage categories and roles.
 
-Not yet built: match scores (Phase 3), the AI assistant, the application tracker, and the admin dashboard. The 15 seed opportunities are real programmes but are **not yet verified** against official sources and have no deadlines until they are.
+## Data policy
 
-## Stack
-
-Next.js 15 (App Router), React 19, TypeScript, Prisma (SQLite in development, PostgreSQL planned for production), Auth.js v5, Tailwind CSS, Zod, Vitest, fast-check and Playwright.
+The 15 seed programmes are real and were checked against their official pages on 2026-12-02. None is marked verified, because only an administrator can do that. 11 are awaiting review with a cited source; 4 are not verified because no official page could be read. Deadlines and amounts appear only where an official page stated them. See [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md).
 
 ## Run locally
 
 ```bash
 npm install
-cp .env.example .env          # then set AUTH_SECRET: openssl rand -base64 32
+cp .env.example .env          # set AUTH_SECRET: openssl rand -base64 32
 npx prisma db push
-npm run db:seed               # creates dev accounts, printed in the output
+npm run db:seed               # prints the development admin and demo accounts
 npm run dev
 ```
 
@@ -26,10 +32,27 @@ npm run dev
 
 ```bash
 npm run typecheck
+npm run lint
+npm test                          # unit, property and integration tests (Vitest + fast-check)
 npx playwright install chromium   # once
-npm run test:e2e                  # builds, then runs the end-to-end suite
+npm run test:e2e                  # builds, then runs the browser suite, including accessibility scans
 ```
 
-## How Kiro is used
+## Stack
 
-Steering rules live in `.kiro/steering`, specs in `.kiro/specs`, hooks in `.kiro/hooks`, and agent role briefs in `.kiro/agents`. A dated log of actual usage is kept in [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md).
+Next.js 15 (App Router), React 19, TypeScript, Prisma (SQLite for development, PostgreSQL for production), Auth.js v5, Tailwind CSS, Zod 4, Vitest, fast-check, Playwright, axe-core.
+
+## Docs
+
+- [`docs/PLAN.md`](docs/PLAN.md): architecture, schema, matching method, milestones and current status
+- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md): PostgreSQL, environment variables, hosting steps
+- [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md): checks run and known limits
+- [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md): import rules and how to add sources
+- [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md): how Kiro was used, entry by entry
+- [`.kiro/`](.kiro): steering rules, 12 specs (requirements, design, tasks), hooks, agent briefs
+
+## Not done yet
+
+- Not deployed, and CI has not run, because the repository has not been pushed.
+- There is no email provider, so password-reset links are only logged in development.
+- Before a public launch, add a shared rate-limit store and two-factor sign-in for admins.

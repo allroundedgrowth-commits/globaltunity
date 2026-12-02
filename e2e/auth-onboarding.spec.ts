@@ -93,7 +93,7 @@ test('onboarding: country required, other steps skippable, data persists', async
   expect(p.timeZone).toBeTruthy()
 
   // Dashboard numbers come from the database (new user: zero saved).
-  await expect(page.getByText('Saved opportunities')).toBeVisible()
+  await expect(page.getByRole('link', { name: /Saved\s*0/ })).toBeVisible()
 
   // Profile page shows stored values.
   await page.goto('/profile')

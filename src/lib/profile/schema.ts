@@ -34,6 +34,7 @@ export const personalSchema = z.object({
   dateOfBirth,
   preferredLanguage: optional(z.string().trim().min(2).max(10)),
   timeZone: optional(z.string().trim().max(60).refine(isValidTimeZone, 'Unknown time zone')),
+  locale: optional(z.string().trim().regex(/^[a-z]{2,3}(-[A-Z]{2})?$/, 'Unknown format')),
 })
 
 function isValidTimeZone(tz: string) {

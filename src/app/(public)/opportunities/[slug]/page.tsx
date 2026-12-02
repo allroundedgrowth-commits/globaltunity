@@ -9,9 +9,16 @@ import { buttonClass } from '@/components/ui/button-styles'
 import { SaveButton } from '@/components/opportunities/SaveButton'
 import { CycleBadge, VerificationBadge, verificationHelp } from '@/components/opportunities/badges'
 import { LocalDateTime } from '@/components/opportunities/LocalDateTime'
+import { MatchScore } from '@/components/opportunities/MatchScore'
+import { AssistantChat } from '@/components/opportunities/AssistantChat'
+import { ViewRecorder } from '@/components/opportunities/ViewRecorder'
+import { ReportForm } from '@/components/opportunities/ReportForm'
+import { StartApplicationButton } from '@/components/applications/StartApplicationButton'
+import { findApplicationFor } from '@/lib/db/applications'
+import { calculateMatch } from '@/lib/matching/engine'
 import { formatCurrency } from '@/lib/utils/format'
 import { getCountryName } from '@/lib/utils/countries'
-import { EDUCATION_LEVEL_LABELS, FUNDING_TYPE_LABELS, type OpportunityWithCategory } from '@/types'
+import { EDUCATION_LEVEL_LABELS, FUNDING_TYPE_LABELS, VERIFICATION_LABELS, type OpportunityWithCategory } from '@/types'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -67,8 +74,11 @@ export default async function OpportunityDetailPage({ params }: Props) {
   if (!o || o.status === 'DRAFT' || o.status === 'ARCHIVED') notFound()
 
   const userId = session?.user?.id
-  const [profile, savedIds] = userId ? await Promise.all([getProfile(userId), getUserSavedOpportunityIds(userId)]) : [null, []]
+  const [profile, savedIds, existingApp] = userId
+    ? await Promise.all([getProfile(userId), getUserSavedOpportunityIds(userId), findApplicationFor(userId, o.id)])
+    : [null, [], null]
   const tz = profile?.timeZone ?? undefined
+  const match = profile ? calculateMatch(o, profile, new Date()) : null
   const closed = o.status === 'EXPIRED' || (o.closingDate !== null && o.closingDate < new Date())
   const funding = o.fundingType === 'UNKNOWN' ? null : FUNDING_TYPE_LABELS[o.fundingType]
 
@@ -160,6 +170,8 @@ export default async function OpportunityDetailPage({ params }: Props) {
               </dl>
             </section>
 
+            {session && <AssistantChat opportunityId={o.id} verificationLabel={VERIFICATION_LABELS[o.verificationStatus]} />}
+
             <section className="card p-6">
               <h2 className="font-semibold text-surface-900 mb-2 flex items-center gap-2"><FileSearch size={16} aria-hidden /> Where this information comes from</h2>
               <dl>
@@ -168,6 +180,9 @@ export default async function OpportunityDetailPage({ params }: Props) {
                 <Row label="Verified by admin">{o.lastVerifiedAt ? <LocalDateTime iso={o.lastVerifiedAt.toISOString()} withTime={false} /> : 'No'}</Row>
               </dl>
               {o.sourceNotes && <p className="mt-3 text-xs text-surface-600 leading-relaxed">{o.sourceNotes}</p>}
+              <div className="mt-4 pt-3 border-t border-surface-100">
+                {session ? <ReportForm opportunityId={o.id} /> : <p className="text-xs text-surface-500"><Link href="/auth/login" className="text-brand-600 hover:underline">Sign in</Link> to report incorrect information.</p>}
+              </div>
             </section>
           </div>
 
@@ -182,19 +197,30 @@ export default async function OpportunityDetailPage({ params }: Props) {
                 </a>
               )}
               {session ? (
-                <SaveButton opportunityId={o.id} initialSaved={savedIds.includes(o.id)} />
+                <>
+                  <SaveButton opportunityId={o.id} initialSaved={savedIds.includes(o.id)} />
+                  {!closed && <StartApplicationButton opportunityId={o.id} existingId={existingApp?.id ?? null} />}
+                  <ViewRecorder opportunityId={o.id} />
+                </>
               ) : (
                 <Link href="/auth/register" className={buttonClass({ variant: 'secondary' }, 'w-full')}>Save for later</Link>
               )}
             </div>
 
-            <div className="card p-5">
-              <h2 className="font-semibold text-surface-900 mb-2">Your match</h2>
-              <p className="text-sm text-surface-600">
-                Personal match scores arrive in the next release. For now, compare the eligibility section with your{' '}
-                {session ? <Link href="/profile" className="text-brand-600 hover:underline">profile</Link> : <Link href="/auth/register" className="text-brand-600 hover:underline">profile</Link>}.
-              </p>
-            </div>
+            {match ? (
+              <>
+                <MatchScore match={match} />
+                {match.needsConfirmation.some((t) => t.startsWith('Add your')) && (
+                  <Link href="/profile" className={buttonClass({ variant: 'secondary', size: 'sm' }, 'w-full')}>Complete my profile</Link>
+                )}
+              </>
+            ) : (
+              <div className="card p-5">
+                <h2 className="font-semibold text-surface-900 mb-2">See if you qualify</h2>
+                <p className="text-sm text-surface-600 mb-4">Create a free profile to get a match score with the reasons behind it.</p>
+                <Link href="/auth/register" className={buttonClass({}, 'w-full')}>Create my profile</Link>
+              </div>
+            )}
 
             <div className="card p-5 text-sm space-y-2">
               <Badge variant="neutral" size="sm">{o.category.name}</Badge>

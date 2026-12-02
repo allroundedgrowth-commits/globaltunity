@@ -1,450 +1,150 @@
 /**
- * Globetunity Matching Engine
+ * Matching engine (spec 07). Pure and deterministic: same inputs and `now`, same result.
  *
- * Evaluates opportunity eligibility and preference alignment against a user profile.
- * Designed to be deterministic, transparent, and independently testable.
- *
- * Rules:
- * - Mandatory eligibility failures (country, citizenship, age hard limits) cannot be
- *   overridden by preference scores.
- * - Missing profile data results in UNKNOWN status, not an assumed pass.
- * - Score (0–100) reflects preference alignment only after mandatory gates pass.
+ * 1. Category comes from eligibility only:
+ *    hard FAIL -> NOT_ELIGIBLE (score 0)
+ *    hard UNKNOWN -> ELIGIBILITY_UNKNOWN (score capped at 59)
+ *    a stated requirement FAILs -> POTENTIAL_MATCH
+ *    otherwise score >= 70 with real preference evidence -> STRONG_MATCH, else ELIGIBLE
+ * 2. Score = 40 + 60 x alignment, where alignment is the weighted mean of the
+ *    criteria that can actually be evaluated. Missing data is left out of the
+ *    denominator and listed under "needs confirmation" instead of guessed.
  */
 
-import type {
-  OpportunityWithCategory,
-  UserProfileData,
-  MatchResult,
-  MatchCategory,
-  MatchFactor,
-  EducationLevel,
-} from '@/types'
-import { EDUCATION_LEVEL_ORDER } from '@/types'
+import { availabilityOf, evaluateEligibility, type EligibilityOpportunity, type EligibilityProfile, type RequirementResult } from '@/lib/eligibility/evaluate'
+import type { MatchCategory, MatchFactor, MatchResult, OpportunityWithCategory, UserProfileData } from '@/types'
 
-// ─── Helper: Education Level Comparison ──────────────────────────────────────
+export type MatchOpportunity = EligibilityOpportunity &
+  Pick<OpportunityWithCategory, 'category' | 'isFullyFunded' | 'fundingType' | 'isRemote' | 'isInPerson'>
+export type MatchProfile = EligibilityProfile &
+  Pick<UserProfileData, 'preferredCategories' | 'wantFullyFunded' | 'wantPartialFunding' | 'wantRemote' | 'wantInPerson'>
 
-function educationIndex(level: EducationLevel | null | undefined): number {
-  if (!level) return -1
-  return EDUCATION_LEVEL_ORDER.indexOf(level)
+export const WEIGHTS = { field: 25, skills: 20, experience: 15, gpa: 10, categories: 10, funding: 10, format: 10 } as const
+export const UNKNOWN_CAP = 59
+export const STRONG_THRESHOLD = 70
+const BASE = 40
+
+const LABELS: Record<string, string> = {
+  availability: 'Applications', country: 'Country', education: 'Education', age: 'Age', gpa: 'Grade',
+  experience: 'Experience', skills: 'Skills', field: 'Academic field', categories: 'Opportunity type',
+  funding: 'Funding preference', format: 'Format preference',
 }
 
-function meetsEducationRequirement(
-  userLevel: EducationLevel | null,
-  minLevel: EducationLevel | null,
-  maxLevel: EducationLevel | null
-): 'PASS' | 'FAIL' | 'UNKNOWN' {
-  if (!userLevel) return 'UNKNOWN'
-  const userIdx = educationIndex(userLevel)
-  if (minLevel && userIdx < educationIndex(minLevel)) return 'FAIL'
-  if (maxLevel && userIdx > educationIndex(maxLevel)) return 'FAIL'
-  return 'PASS'
-}
+interface Preference { id: keyof typeof WEIGHTS; value: number; message: string }
 
-// ─── Helper: Country Eligibility ──────────────────────────────────────────────
+/** Preference criteria with a value in [0, 1], or nothing when they cannot be evaluated. */
+function preferences(o: MatchOpportunity, p: MatchProfile, req: RequirementResult[]): Preference[] {
+  const out: Preference[] = []
+  const byId = (id: string) => req.find((x) => x.id === id)!
 
-function checkCountryEligibility(
-  userCountry: string | null,
-  eligibleCountries: string[] | null,
-  excludedCountries: string[] | null
-): 'PASS' | 'FAIL' | 'UNKNOWN' {
-  if (!userCountry) return 'UNKNOWN'
+  // Stated requirements double as alignment signals when they can be judged.
+  for (const id of ['field', 'experience', 'gpa'] as const) {
+    const x = byId(id)
+    if (x.verdict === 'PASS' || x.verdict === 'FAIL') out.push({ id, value: x.verdict === 'PASS' ? 1 : 0, message: x.message })
+  }
+  const sk = byId('skills')
+  if (sk.verdict === 'PASS' || sk.verdict === 'FAIL') out.push({ id: 'skills', value: sk.ratio ?? 0, message: sk.message })
 
-  const country = userCountry.toUpperCase()
-
-  if (excludedCountries && excludedCountries.map((c) => c.toUpperCase()).includes(country)) {
-    return 'FAIL'
+  if (p.preferredCategories.length) {
+    const hit = p.preferredCategories.includes(o.category.slug)
+    out.push({ id: 'categories', value: hit ? 1 : 0, message: hit ? `${o.category.name} is one of your preferred types` : `${o.category.name} is not one of your preferred types` })
   }
 
-  if (!eligibleCountries || eligibleCountries.length === 0) return 'UNKNOWN'
-  if (eligibleCountries.includes('ALL') || eligibleCountries.includes('all')) return 'PASS'
+  if ((p.wantFullyFunded || p.wantPartialFunding) && o.fundingType !== 'UNKNOWN') {
+    const partial = ['PARTIAL_FUNDING', 'STIPEND', 'GRANT', 'PRIZE'].includes(o.fundingType)
+    const hit = o.isFullyFunded || (p.wantPartialFunding && partial)
+    out.push({ id: 'funding', value: hit ? 1 : 0, message: hit ? (o.isFullyFunded ? 'Fully funded, as you prefer' : 'Offers funding, as you prefer') : 'Funding does not match your preference' })
+  }
 
-  return eligibleCountries.map((c) => c.toUpperCase()).includes(country) ? 'PASS' : 'FAIL'
+  if (p.wantRemote || p.wantInPerson) {
+    const hit = (p.wantRemote && o.isRemote) || (p.wantInPerson && o.isInPerson)
+    out.push({ id: 'format', value: hit ? 1 : 0, message: hit ? (o.isRemote && p.wantRemote ? 'Remote, as you prefer' : 'In person, as you prefer') : 'Format does not match your preference' })
+  }
+  return out
 }
 
-// ─── Helper: Age Check ────────────────────────────────────────────────────────
-
-function getUserAge(dateOfBirth: Date | null): number | null {
-  if (!dateOfBirth) return null
-  const today = new Date()
-  let age = today.getFullYear() - dateOfBirth.getFullYear()
-  const m = today.getMonth() - dateOfBirth.getMonth()
-  if (m < 0 || (m === 0 && today.getDate() < dateOfBirth.getDate())) age--
-  return age
+function categoryOf(req: RequirementResult[], score: number, neutral: boolean): MatchCategory {
+  const hard = req.filter((x) => x.tier === 'HARD')
+  if (hard.some((x) => x.verdict === 'FAIL')) return 'NOT_ELIGIBLE'
+  if (hard.some((x) => x.verdict === 'UNKNOWN')) return 'ELIGIBILITY_UNKNOWN'
+  if (req.some((x) => x.tier === 'STATED' && x.verdict === 'FAIL')) return 'POTENTIAL_MATCH'
+  // A strong match needs evidence: the neutral midpoint (nothing to compare) never qualifies.
+  return !neutral && score >= STRONG_THRESHOLD ? 'STRONG_MATCH' : 'ELIGIBLE'
 }
 
-// ─── Main Engine ──────────────────────────────────────────────────────────────
+export function calculateMatch(o: MatchOpportunity, p: MatchProfile, now: Date): MatchResult {
+  const req = evaluateEligibility(o, p, now)
+  const prefs = preferences(o, p, req)
 
-export function calculateMatch(
-  opportunity: OpportunityWithCategory,
-  profile: UserProfileData
-): MatchResult {
-  const factors: MatchFactor[] = []
-  let mandatoryFail = false
-  let preferenceScore = 0
-  let preferenceWeightTotal = 0
+  const total = prefs.reduce((s, x) => s + WEIGHTS[x.id], 0)
+  const neutralAlignment = total === 0
+  const alignment = neutralAlignment ? 0.5 : prefs.reduce((s, x) => s + WEIGHTS[x.id] * x.value, 0) / total
+  const raw = Math.round(BASE + (100 - BASE) * alignment)
+
+  const category = categoryOf(req, raw, neutralAlignment)
+  const score = category === 'NOT_ELIGIBLE' ? 0 : category === 'ELIGIBILITY_UNKNOWN' ? Math.min(raw, UNKNOWN_CAP) : raw
 
   const whyMatch: string[] = []
   const needsConfirmation: string[] = []
   const whyNotQualify: string[] = []
 
-  // Check if deadline has passed
-  if (opportunity.closingDate && new Date(opportunity.closingDate) < new Date()) {
-    return {
-      score: 0,
-      category: 'NOT_ELIGIBLE',
-      factors: [{
-        criterion: 'Application Deadline',
-        status: 'FAIL',
-        message: 'Application deadline has passed',
-        isMandatory: true,
-        weight: 100,
-      }],
-      whyMatch: [],
-      needsConfirmation: [],
-      whyNotQualify: ['Application deadline has passed'],
-      calculatedAt: new Date().toISOString(),
-    }
+  for (const x of req) {
+    if (x.verdict === 'PASS') whyMatch.push(x.message)
+    else if (x.verdict === 'UNKNOWN') needsConfirmation.push(x.message)
+    else if (x.verdict === 'FAIL') whyNotQualify.push(x.message)
+  }
+  // Preference-only signals (requirement messages are already listed above).
+  for (const x of prefs.filter((x) => x.id === 'categories' || x.id === 'funding' || x.id === 'format')) {
+    if (x.value === 1) whyMatch.push(x.message)
   }
 
-  // ── 1. Country of Residence (mandatory) ──────────────────────────────────
-  {
-    const status = checkCountryEligibility(
-      profile.countryOfResidence,
-      opportunity.eligibleCountries,
-      opportunity.excludedCountries
+  const availability = availabilityOf(o, now)
+  if (availability.state === 'CLOSED_ROUND' || availability.state === 'NOT_YET_OPEN') needsConfirmation.push(availability.message)
+  if (neutralAlignment && category !== 'NOT_ELIGIBLE') {
+    // Say which side is missing information, so we never ask for data the user already gave.
+    const listingStates = !!(o.requiredFields?.length || o.requiredSkills?.length || o.minExperience != null || o.gpaRequirement != null)
+    const profileHasPrefs = p.preferredCategories.length > 0 || p.wantFullyFunded || p.wantPartialFunding || p.wantRemote || p.wantInPerson
+    needsConfirmation.push(
+      listingStates
+        ? 'Add your field, skills and experience so they can be compared with this listing'
+        : profileHasPrefs
+          ? 'This listing states no field, skills or experience to compare, so the score is a midpoint'
+          : 'Add your preferences (types, funding, format) for a more precise score; this listing states no field or skills to compare',
     )
-
-    const factor: MatchFactor = {
-      criterion: 'Country of Residence',
-      status,
-      isMandatory: true,
-      weight: 25,
-      message:
-        status === 'PASS'
-          ? `Your country (${profile.countryOfResidence}) is eligible`
-          : status === 'FAIL'
-          ? `Your country (${profile.countryOfResidence}) is not eligible for this opportunity`
-          : 'Country of residence not set in your profile',
-    }
-
-    factors.push(factor)
-
-    if (status === 'FAIL') {
-      mandatoryFail = true
-      whyNotQualify.push(factor.message)
-    } else if (status === 'UNKNOWN') {
-      needsConfirmation.push('Set your country of residence in your profile to confirm eligibility')
-    } else {
-      whyMatch.push(factor.message)
-    }
   }
 
-  // ── 2. Citizenship (mandatory if specified) ───────────────────────────────
-  if (opportunity.eligibleCitizenship && opportunity.eligibleCitizenship.length > 0) {
-    const status = checkCountryEligibility(
-      profile.countryOfCitizenship,
-      opportunity.eligibleCitizenship,
-      null
-    )
+  const factors: MatchFactor[] = [
+    ...req.map((x) => ({ id: x.id, criterion: LABELS[x.id], tier: x.tier, verdict: x.verdict, message: x.message })),
+    ...prefs
+      .filter((x) => x.id === 'categories' || x.id === 'funding' || x.id === 'format')
+      .map((x) => ({ id: x.id, criterion: LABELS[x.id], tier: 'PREFERENCE' as const, verdict: x.value === 1 ? ('PASS' as const) : ('FAIL' as const), message: x.message })),
+  ]
 
-    const factor: MatchFactor = {
-      criterion: 'Citizenship',
-      status,
-      isMandatory: true,
-      weight: 20,
-      message:
-        status === 'PASS'
-          ? `Your citizenship (${profile.countryOfCitizenship}) meets requirements`
-          : status === 'FAIL'
-          ? `Citizenship requirement not met — required: ${opportunity.eligibleCitizenship.join(', ')}`
-          : 'Citizenship not set in your profile',
-    }
+  return { score, category, availability, factors, whyMatch, needsConfirmation, whyNotQualify, neutralAlignment }
+}
 
-    factors.push(factor)
+/** Whether a result may be shown as a recommendation (dashboard, Radar). */
+export function recommendable(m: MatchResult, o: Pick<OpportunityWithCategory, 'status' | 'closingDate' | 'applicationCycle'>, now: Date) {
+  if (m.category === 'NOT_ELIGIBLE') return false
+  if (o.status !== 'ACTIVE') return false
+  if (o.closingDate && o.closingDate < now) return false
+  return o.applicationCycle !== 'CLOSED'
+}
 
-    if (status === 'FAIL') {
-      mandatoryFail = true
-      whyNotQualify.push(factor.message)
-    } else if (status === 'UNKNOWN') {
-      needsConfirmation.push('Confirm your citizenship in your profile')
-    } else {
-      whyMatch.push(factor.message)
-    }
-  }
+const CATEGORY_RANK: Record<MatchCategory, number> = {
+  STRONG_MATCH: 0, ELIGIBLE: 1, POTENTIAL_MATCH: 2, ELIGIBILITY_UNKNOWN: 3, NOT_ELIGIBLE: 4,
+}
 
-  // ── 3. Education Level (mandatory if specified) ───────────────────────────
-  if (opportunity.minEducationLevel || opportunity.maxEducationLevel) {
-    const status = meetsEducationRequirement(
-      profile.educationLevel,
-      opportunity.minEducationLevel,
-      opportunity.maxEducationLevel
-    )
-
-    const reqText = [
-      opportunity.minEducationLevel ? `at least ${opportunity.minEducationLevel}` : '',
-      opportunity.maxEducationLevel ? `at most ${opportunity.maxEducationLevel}` : '',
-    ]
-      .filter(Boolean)
-      .join(', ')
-
-    const factor: MatchFactor = {
-      criterion: 'Education Level',
-      status,
-      isMandatory: true,
-      weight: 20,
-      message:
-        status === 'PASS'
-          ? `Your education level (${profile.educationLevel}) meets requirements`
-          : status === 'FAIL'
-          ? `Education requirement not met — requires ${reqText}`
-          : 'Education level not set in your profile',
-    }
-
-    factors.push(factor)
-
-    if (status === 'FAIL') {
-      mandatoryFail = true
-      whyNotQualify.push(factor.message)
-    } else if (status === 'UNKNOWN') {
-      needsConfirmation.push('Set your education level to check this requirement')
-    } else {
-      whyMatch.push(factor.message)
-    }
-  }
-
-  // ── 4. Age (mandatory if specified) ──────────────────────────────────────
-  if (opportunity.minAge || opportunity.maxAge) {
-    const age = getUserAge(profile.dateOfBirth)
-    let status: MatchFactor['status'] = 'UNKNOWN'
-    let message = 'Date of birth not set — age requirement cannot be verified'
-
-    if (age !== null) {
-      const tooYoung = opportunity.minAge && age < opportunity.minAge
-      const tooOld = opportunity.maxAge && age > opportunity.maxAge
-      status = tooYoung || tooOld ? 'FAIL' : 'PASS'
-      message =
-        status === 'FAIL'
-          ? `Age requirement not met — requires ${opportunity.minAge ? `${opportunity.minAge}+` : ''}${opportunity.maxAge ? ` up to ${opportunity.maxAge}` : ''}`
-          : `Age (${age}) meets requirements`
-    }
-
-    const factor: MatchFactor = { criterion: 'Age', status, isMandatory: true, weight: 15, message }
-    factors.push(factor)
-
-    if (status === 'FAIL') {
-      mandatoryFail = true
-      whyNotQualify.push(message)
-    } else if (status === 'UNKNOWN') {
-      needsConfirmation.push(message)
-    } else {
-      whyMatch.push(message)
-    }
-  }
-
-  // ── 5. GPA (advisory if specified, mandatory only if strict) ─────────────
-  if (opportunity.gpaRequirement) {
-    const status =
-      profile.gpa === null
-        ? 'UNKNOWN'
-        : profile.gpa >= opportunity.gpaRequirement
-        ? 'PASS'
-        : 'FAIL'
-
-    const factor: MatchFactor = {
-      criterion: 'Academic Performance (GPA)',
-      status,
-      isMandatory: false,
-      weight: 8,
-      message:
-        status === 'PASS'
-          ? `GPA (${profile.gpa}) meets minimum requirement of ${opportunity.gpaRequirement}`
-          : status === 'FAIL'
-          ? `GPA requirement not met — minimum ${opportunity.gpaRequirement} required`
-          : `GPA not provided — minimum ${opportunity.gpaRequirement} required`,
-    }
-
-    factors.push(factor)
-
-    if (status === 'PASS') {
-      preferenceScore += factor.weight
-      whyMatch.push(factor.message)
-    } else if (status === 'UNKNOWN') {
-      needsConfirmation.push(factor.message)
-    } else {
-      whyNotQualify.push(factor.message)
-    }
-    preferenceWeightTotal += factor.weight
-  }
-
-  // ── 6. Field of Study (preference) ───────────────────────────────────────
-  if (opportunity.requiredFields && opportunity.requiredFields.length > 0) {
-    const userField = profile.fieldOfStudy?.toLowerCase() || ''
-    const researchInterests = profile.researchInterests?.map((r) => r.toLowerCase()) || []
-
-    const matches = opportunity.requiredFields.some(
-      (f) =>
-        userField.includes(f.toLowerCase()) ||
-        researchInterests.some((r) => r.includes(f.toLowerCase()) || f.toLowerCase().includes(r))
-    )
-
-    const status = !userField && researchInterests.length === 0 ? 'UNKNOWN' : matches ? 'PASS' : 'PARTIAL'
-
-    const factor: MatchFactor = {
-      criterion: 'Academic Field',
-      status,
-      isMandatory: false,
-      weight: 12,
-      message:
-        status === 'PASS'
-          ? `Your field (${profile.fieldOfStudy}) aligns with opportunity requirements`
-          : status === 'PARTIAL'
-          ? `Field may not fully align — opportunity favors: ${opportunity.requiredFields.join(', ')}`
-          : 'Field of study not set in your profile',
-    }
-
-    factors.push(factor)
-
-    if (status === 'PASS') {
-      preferenceScore += factor.weight
-      whyMatch.push(factor.message)
-    } else if (status === 'UNKNOWN') {
-      needsConfirmation.push(factor.message)
-    } else {
-      needsConfirmation.push(factor.message)
-    }
-    preferenceWeightTotal += factor.weight
-  }
-
-  // ── 7. Skills (preference) ────────────────────────────────────────────────
-  if (opportunity.requiredSkills && opportunity.requiredSkills.length > 0 && profile.skills.length > 0) {
-    const userSkillsLower = profile.skills.map((s) => s.toLowerCase())
-    const matchedSkills = opportunity.requiredSkills.filter((s) =>
-      userSkillsLower.some((us) => us.includes(s.toLowerCase()) || s.toLowerCase().includes(us))
-    )
-    const matchRatio = matchedSkills.length / opportunity.requiredSkills.length
-    const status = matchRatio >= 0.5 ? 'PASS' : matchRatio > 0 ? 'PARTIAL' : 'FAIL'
-
-    const factor: MatchFactor = {
-      criterion: 'Skills',
-      status,
-      isMandatory: false,
-      weight: 10,
-      message:
-        matchedSkills.length > 0
-          ? `${matchedSkills.length} of ${opportunity.requiredSkills.length} required skills matched`
-          : `Skills gap — required: ${opportunity.requiredSkills.join(', ')}`,
-    }
-
-    factors.push(factor)
-
-    if (status === 'PASS' || status === 'PARTIAL') {
-      preferenceScore += factor.weight * matchRatio
-      if (status === 'PASS') whyMatch.push(factor.message)
-    }
-    preferenceWeightTotal += factor.weight
-  }
-
-  // ── 8. Experience (advisory) ──────────────────────────────────────────────
-  if (opportunity.minExperience) {
-    const userExp = profile.yearsOfExperience
-    const status =
-      userExp === null ? 'UNKNOWN' : userExp >= opportunity.minExperience ? 'PASS' : 'FAIL'
-
-    const factor: MatchFactor = {
-      criterion: 'Professional Experience',
-      status,
-      isMandatory: false,
-      weight: 8,
-      message:
-        status === 'PASS'
-          ? `${userExp} years experience meets minimum requirement`
-          : status === 'FAIL'
-          ? `Minimum ${opportunity.minExperience} years experience required`
-          : 'Years of experience not set in your profile',
-    }
-
-    factors.push(factor)
-
-    if (status === 'PASS') {
-      preferenceScore += factor.weight
-      whyMatch.push(factor.message)
-    } else if (status === 'UNKNOWN') {
-      needsConfirmation.push(factor.message)
-    }
-    preferenceWeightTotal += factor.weight
-  }
-
-  // ── 9. Funding preferences (soft boost) ──────────────────────────────────
-  if (opportunity.isFullyFunded && profile.wantFullyFunded) {
-    preferenceScore += 5
-    whyMatch.push('Fully funded — matches your funding preference')
-  }
-  if (opportunity.isRemote && profile.wantRemote) {
-    preferenceScore += 5
-    whyMatch.push('Remote participation — matches your preferences')
-  }
-
-  // ── 10. Category preference ───────────────────────────────────────────────
-  if (profile.preferredCategories.length > 0) {
-    const catMatch = profile.preferredCategories.includes(opportunity.category.slug)
-    if (catMatch) {
-      preferenceScore += 5
-      whyMatch.push(`Matches your preferred category: ${opportunity.category.name}`)
-    }
-  }
-
-  // ─── Compute final score ──────────────────────────────────────────────────
-
-  if (mandatoryFail) {
-    return {
-      score: 0,
-      category: 'NOT_ELIGIBLE',
-      factors,
-      whyMatch,
-      needsConfirmation,
-      whyNotQualify,
-      calculatedAt: new Date().toISOString(),
-    }
-  }
-
-  // Check for mandatory unknowns (country and education are most critical)
-  const criticalUnknowns = factors.filter(
-    (f) => f.isMandatory && f.status === 'UNKNOWN'
+/** Order for "relevance": category, then score, then soonest deadline, then id for stability. */
+export function compareMatches(
+  a: { match: MatchResult; closingDate: Date | null; id: string },
+  b: { match: MatchResult; closingDate: Date | null; id: string },
+) {
+  const t = (d: Date | null) => (d ? d.getTime() : Number.POSITIVE_INFINITY)
+  return (
+    CATEGORY_RANK[a.match.category] - CATEGORY_RANK[b.match.category] ||
+    b.match.score - a.match.score ||
+    t(a.closingDate) - t(b.closingDate) ||
+    a.id.localeCompare(b.id)
   )
-
-  // Compute preference score as percentage
-  const prefNorm =
-    preferenceWeightTotal > 0
-      ? Math.min(100, Math.round((preferenceScore / preferenceWeightTotal) * 100))
-      : 50 // neutral if no preference criteria
-
-  // Build overall score: mandatory passes + preference alignment
-  const mandatoryPassCount = factors.filter((f) => f.isMandatory && f.status === 'PASS').length
-  const mandatoryTotalCount = factors.filter((f) => f.isMandatory).length
-  const mandatoryBonus = mandatoryTotalCount > 0 ? (mandatoryPassCount / mandatoryTotalCount) * 60 : 60
-
-  const finalScore = Math.min(100, Math.round(mandatoryBonus * 0.6 + prefNorm * 0.4))
-
-  let category: MatchCategory
-  if (criticalUnknowns.length > 1) {
-    category = 'ELIGIBILITY_UNKNOWN'
-  } else if (finalScore >= 75) {
-    category = 'ELIGIBLE'
-  } else if (finalScore >= 55) {
-    category = 'STRONG_MATCH'
-  } else if (finalScore >= 35) {
-    category = 'POTENTIAL_MATCH'
-  } else {
-    category = 'ELIGIBILITY_UNKNOWN'
-  }
-
-  return {
-    score: finalScore,
-    category,
-    factors,
-    whyMatch,
-    needsConfirmation,
-    whyNotQualify,
-    calculatedAt: new Date().toISOString(),
-  }
 }

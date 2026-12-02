@@ -84,6 +84,7 @@ export const opportunityInputSchema = z
     maxEducationLevel: z.enum(EDUCATION_LEVELS).nullable().default(null),
     requiredFields: tagList,
     gpaRequirement: z.number().positive().nullable().default(null),
+    gpaScale: z.number().positive().max(100).nullable().default(null),
     minAge: z.number().int().min(0).max(120).nullable().default(null),
     maxAge: z.number().int().min(0).max(120).nullable().default(null),
     minExperience: z.number().int().min(0).max(60).nullable().default(null),
@@ -104,7 +105,7 @@ export const opportunityInputSchema = z
     sourceCheckedAt: isoDay.nullable().default(null),
     sourceNotes: text(3000).nullable().default(null),
     verificationStatus: z.enum(IMPORTABLE_VERIFICATION, {
-      errorMap: () => ({ message: 'Imports may only be PENDING or UNVERIFIED. VERIFIED is set by an admin.' }),
+      error: 'Imports may only be PENDING or UNVERIFIED. VERIFIED is set by an admin.',
     }).default('UNVERIFIED'),
 
     isFullyFunded: z.boolean().default(false),
@@ -139,6 +140,8 @@ export const opportunityInputSchema = z
     if (o.applicationCycle === 'OPEN' && o.closingDate && o.closingDate < new Date()) {
       issue('applicationCycle', 'Marked OPEN but the closing date has passed')
     }
+    if (o.gpaRequirement !== null && o.gpaScale === null) issue('gpaScale', 'A minimum grade needs its scale')
+    if (o.gpaRequirement !== null && o.gpaScale !== null && o.gpaRequirement > o.gpaScale) issue('gpaRequirement', 'Minimum grade is above the scale')
     if (!o.isRemote && !o.isInPerson) issue('isInPerson', 'Must be remote, in person, or both')
   })
 

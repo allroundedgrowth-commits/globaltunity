@@ -68,11 +68,11 @@ const ageFrom = (dob: Date | null) => {
 export default async function OpportunitiesPage({ searchParams }: { searchParams: Promise<RawParams> }) {
   const p = parseSearchParams(await searchParams)
   const session = await auth()
-  const [result, categories, profile] = await Promise.all([
-    searchOpportunities(p),
+  const [categories, profile] = await Promise.all([
     getCategories(),
     session?.user?.id ? getProfile(session.user.id) : Promise.resolve(null),
   ])
+  const result = await searchOpportunities(p, profile)
   const categoryName = (slug: string) => categories.find((c) => c.slug === slug)?.name ?? slug
   const active = FILTER_KEYS.filter((k) => p[k] !== undefined)
 
@@ -219,7 +219,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
             <div>
               <label htmlFor="sort" className="label">Sort by</label>
               <select id="sort" name="sort" defaultValue={p.sort ?? 'relevance'} className="input">
-                <option value="relevance">Relevance</option>
+                <option value="relevance">{profile ? 'Best match for me' : 'Relevance'}</option>
                 <option value="deadline">Deadline (soonest)</option>
                 <option value="newest">Recently added</option>
               </select>

@@ -2,15 +2,16 @@ import Link from 'next/link'
 import { Calendar } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { formatCurrency } from '@/lib/utils/format'
-import { FUNDING_TYPE_LABELS, type OpportunityWithCategory } from '@/types'
+import { FUNDING_TYPE_LABELS, type MatchResult, type OpportunityWithCategory } from '@/types'
 import { CycleBadge, VerificationBadge } from './badges'
 import { LocalDateTime } from './LocalDateTime'
+import { MatchChip } from './MatchScore'
 
 const FUNDING_VARIANT: Record<string, 'success' | 'brand' | 'warning' | 'neutral'> = {
   FULLY_FUNDED: 'success', PARTIAL_FUNDING: 'brand', STIPEND: 'brand', GRANT: 'brand', PRIZE: 'warning', NO_FUNDING: 'neutral', UNKNOWN: 'neutral',
 }
 
-export function OpportunityCard({ opportunity: o, timeZone }: { opportunity: OpportunityWithCategory; timeZone?: string }) {
+export function OpportunityCard({ opportunity: o, timeZone }: { opportunity: OpportunityWithCategory & { match?: MatchResult }; timeZone?: string }) {
   const funding = o.fundingType === 'UNKNOWN' ? 'Funding not stated' : FUNDING_TYPE_LABELS[o.fundingType]
   return (
     <article className="card-hover group flex flex-col">
@@ -34,6 +35,7 @@ export function OpportunityCard({ opportunity: o, timeZone }: { opportunity: Opp
         <p className="text-sm text-surface-600 leading-relaxed line-clamp-3 mb-4">{o.shortDescription}</p>
 
         <div className="flex flex-wrap gap-1.5 mb-4 mt-auto">
+          {o.match && <MatchChip match={o.match} />}
           <VerificationBadge status={o.verificationStatus} />
           <Badge variant={FUNDING_VARIANT[o.fundingType]} size="sm">
             {funding}

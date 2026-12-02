@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useViewerPrefs } from '@/components/ViewerPrefs'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -23,19 +24,23 @@ function format(date: Date, timeZone: string | undefined, withTime: boolean, loc
  */
 const FIRST_RENDER_LOCALE = 'en-GB'
 
-export function LocalDateTime({ iso, timeZone, withTime = true, relative = false }: { iso: string; timeZone?: string; withTime?: boolean; relative?: boolean }) {
+export function LocalDateTime({ iso, timeZone: tzProp, withTime = true, relative = false }: { iso: string; timeZone?: string; withTime?: boolean; relative?: boolean }) {
+  const prefs = useViewerPrefs()
+  // An explicit zone (e.g. the provider's) wins; otherwise the user's profile zone, then the browser's.
+  const timeZone = tzProp ?? prefs.timeZone
+  const locale = prefs.locale
   const date = new Date(iso)
   const [text, setText] = useState(() => format(date, timeZone ?? 'UTC', withTime, FIRST_RENDER_LOCALE))
   const [rel, setRel] = useState<string | null>(null)
 
   useEffect(() => {
-    setText(format(date, timeZone, withTime))
+    setText(format(date, timeZone, withTime, locale))
     if (relative) {
       const days = Math.ceil((date.getTime() - Date.now()) / DAY)
       setRel(days < 0 ? 'closed' : days === 0 ? 'closes today' : days === 1 ? 'closes tomorrow' : `in ${days} days`)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [iso, timeZone, withTime, relative])
+  }, [iso, timeZone, locale, withTime, relative])
 
   return (
     <time dateTime={iso} suppressHydrationWarning>
