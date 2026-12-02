@@ -11,7 +11,8 @@ export default defineConfig({
   },
   webServer: {
     command: 'npx next start -p 3100',
-    env: { RATE_LIMIT_SCALE: '100', EMAIL_OUTBOX: 'true', NEXT_PUBLIC_APP_URL: 'http://localhost:3100' },
+    // The test server is always localhost, so it trusts its own host (CI has no .env).
+    env: { RATE_LIMIT_SCALE: '100', EMAIL_OUTBOX: 'true', NEXT_PUBLIC_APP_URL: 'http://localhost:3100', AUTH_TRUST_HOST: 'true' },
     url: 'http://localhost:3100/auth/login',
     reuseExistingServer: false,
     timeout: 60_000,
