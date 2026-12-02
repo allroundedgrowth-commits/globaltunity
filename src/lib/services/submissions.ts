@@ -15,7 +15,7 @@ const meta = z.object({ submitterRole: z.string().trim().max(100).optional().tra
 
 export async function submitOpportunity(raw: unknown, rawMeta: unknown) {
   const user = await requireUser()
-  if (!rateLimit(`submit:${user.id}`, 5, 24 * 60 * 60 * 1000).ok) throw new AppError('RATE_LIMITED', 'You can submit up to 5 opportunities a day')
+  if (!(await rateLimit(`submit:${user.id}`, 5, 24 * 60 * 60 * 1000)).ok) throw new AppError('RATE_LIMITED', 'You can submit up to 5 opportunities a day')
   // Submitters cannot choose verification or featuring; those are admin decisions.
   const input = { ...(raw as Record<string, unknown>), verificationStatus: 'UNVERIFIED', isFeatured: false }
   const parsed = opportunityInputSchema.safeParse(input)

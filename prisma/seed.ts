@@ -11,6 +11,8 @@ import { PrismaClient } from '@prisma/client'
 import bcrypt from 'bcryptjs'
 import { importOpportunities } from '../src/lib/ingest/import'
 import { JsonFileSource } from '../src/lib/ingest/json-file-source'
+import { sealSecret } from '../src/lib/auth/secret-box'
+import { DEV_ADMIN_TOTP_SECRET } from '../src/lib/auth/dev-totp'
 
 const prisma = new PrismaClient()
 
@@ -103,6 +105,16 @@ async function main() {
         profile: { create: a.profile },
       },
     })
+    // Development only: the dev admin gets a fixed, documented TOTP secret so local and CI
+    // e2e tests can sign in. Production admins enrol on first sign-in instead.
+    if (!isProd && a.role === 'SUPER_ADMIN') {
+      if (!process.env.AUTH_SECRET) throw new Error('AUTH_SECRET is needed to seed the dev admin (set it in .env)')
+      await prisma.user.updateMany({
+        where: { email: a.email, totpEnabledAt: null },
+        data: { totpSecret: sealSecret(DEV_ADMIN_TOTP_SECRET, process.env.AUTH_SECRET), totpEnabledAt: new Date(), recoveryCodes: '[]' },
+      })
+      console.log(`🔐 ${a.name} two-factor key (development only): ${DEV_ADMIN_TOTP_SECRET}`)
+    }
     console.log(`👤 ${a.name}: ${a.email}${isProd ? '' : ` / ${a.password}`}`)
   }
 

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { PrismaClient } from '@prisma/client'
+import { signInAsDevAdmin } from './helpers'
 
 const prisma = new PrismaClient()
 const PASSWORD = 'correct-horse-9'
@@ -27,14 +28,6 @@ async function registerWithProfile(page: Page, country: string, citizenship: str
   await page.getByRole('button', { name: 'Save and continue' }).click()
   await page.waitForURL('**/onboarding/2')
   return email
-}
-
-async function signIn(page: Page, email: string, password: string) {
-  await page.goto('/auth/login')
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await page.waitForURL('**/dashboard')
 }
 
 test('match panel: explains eligibility from real rules', async ({ page }) => {
@@ -141,7 +134,7 @@ test('admin: blocked for users; add, edit and verify for admins', async ({ page 
   await expect(page).not.toHaveURL(/\/admin/)
 
   await page.context().clearCookies()
-  await signIn(page, 'admin@globetunity.local', 'dev-admin-password')
+  await signInAsDevAdmin(page)
   await page.goto('/admin')
   await expect(page.getByRole('heading', { name: 'Data quality' })).toBeVisible()
 
@@ -199,7 +192,7 @@ test('a user submission is reviewed by an admin before it is published', async (
   await expect(page.getByText(E2E_SUB)).toHaveCount(0)
 
   await page.context().clearCookies()
-  await signIn(page, 'admin@globetunity.local', 'dev-admin-password')
+  await signInAsDevAdmin(page)
   await page.goto('/admin/submissions')
   const item = page.getByRole('listitem').filter({ hasText: E2E_SUB })
   await item.getByLabel('Review note').fill('Checked provider exists')

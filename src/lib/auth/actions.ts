@@ -8,11 +8,12 @@ import prisma from '@/lib/db/client'
 import { clientAddress, perClient, rateLimit } from '@/lib/rate-limit'
 import { env } from '@/lib/env'
 import { logger } from '@/lib/logger'
+import { getMailer, passwordResetEmail } from '@/lib/email/mailer'
 import { auth, signIn, signOut } from './index'
 import { z } from 'zod'
 import { registerSchema, loginSchema, forgotSchema, resetSchema } from './schemas'
 
-export type ActionResult = { ok: true; message?: string } | { ok: false; error: string; field?: string }
+export type ActionResult = { ok: true; message?: string } | { ok: false; error: string; field?: string; needsCode?: boolean }
 
 async function clientKey(scope: string, extra = '') {
   return `${scope}:${clientAddress(await headers())}:${extra}`
@@ -28,7 +29,7 @@ export async function registerAction(raw: unknown): Promise<ActionResult> {
   }
   const { name, email, password } = parsed.data
 
-  if (!rateLimit(await clientKey('register'), perClient(10, 300), 60 * 60 * 1000).ok) {
+  if (!(await rateLimit(await clientKey('register'), perClient(10, 300), 60 * 60 * 1000)).ok) {
     return { ok: false, error: 'Too many attempts. Try again later.' }
   }
 
@@ -51,7 +52,7 @@ export async function loginAction(raw: unknown, redirectTo = '/dashboard'): Prom
   const parsed = loginSchema.safeParse(raw)
   if (!parsed.success) return { ok: false, error: 'Invalid email or password' }
 
-  if (!rateLimit(await clientKey('login', parsed.data.email), 8, 15 * 60 * 1000).ok) {
+  if (!(await rateLimit(await clientKey('login', parsed.data.email), 8, 15 * 60 * 1000)).ok) {
     return { ok: false, error: 'Too many attempts. Try again in a few minutes.' }
   }
 
@@ -62,7 +63,12 @@ export async function loginAction(raw: unknown, redirectTo = '/dashboard'): Prom
     await signIn('credentials', { ...parsed.data, redirectTo: safeRedirect })
     return { ok: true }
   } catch (error) {
-    if (error instanceof AuthError) return { ok: false, error: 'Invalid email or password' }
+    if (error instanceof AuthError) {
+      const code = (error as AuthError & { code?: string }).code
+      if (code === 'mfa_required') return { ok: false, error: 'Enter the 6-digit code from your authenticator app, or a recovery code.', field: 'code', needsCode: true }
+      if (code === 'mfa_invalid') return { ok: false, error: 'That code is not valid. Codes change every 30 seconds and work once.', field: 'code', needsCode: true }
+      return { ok: false, error: 'Invalid email or password' }
+    }
     throw error // includes the redirect signal
   }
 }
@@ -77,20 +83,25 @@ export async function forgotPasswordAction(raw: unknown): Promise<ActionResult> 
   const parsed = forgotSchema.safeParse(raw)
   if (!parsed.success) return { ok: true, message: GENERIC_RESET }
 
-  if (!rateLimit(await clientKey('forgot', parsed.data.email), 5, 60 * 60 * 1000).ok) {
+  if (!(await rateLimit(await clientKey('forgot', parsed.data.email), 5, 60 * 60 * 1000)).ok) {
     return { ok: true, message: GENERIC_RESET }
   }
 
-  const user = await prisma.user.findUnique({ where: { email: parsed.data.email }, select: { id: true } })
+  const user = await prisma.user.findUnique({ where: { email: parsed.data.email }, select: { id: true, email: true } })
   if (user) {
     const token = randomBytes(32).toString('hex')
     await prisma.passwordResetToken.create({
       data: { userId: user.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + 60 * 60 * 1000) },
     })
     // No email provider yet. In development, log the link; never do this in production.
-    if (env().NODE_ENV !== 'production') {
-      // Development only: no email provider yet. Never logged in production.
-      console.info(`[dev] password reset link: ${env().NEXT_PUBLIC_APP_URL}/auth/reset-password?token=${token}`)
+    const mailer = getMailer()
+    if (mailer) {
+      try {
+        await mailer.send(passwordResetEmail(user.email, `${env().NEXT_PUBLIC_APP_URL}/auth/reset-password?token=${token}`))
+      } catch (err) {
+        // Same reply to the visitor either way, so the response never reveals whether the account exists.
+        logger.error('password reset email failed', { err, mailer: mailer.name })
+      }
     } else {
       logger.warn('password reset requested but no email provider is configured')
     }
@@ -125,7 +136,7 @@ export async function deleteAccountAction(raw: unknown): Promise<ActionResult> {
   if (!parsed.success) return { ok: false, error: 'Type DELETE and enter your password to confirm' }
   const session = await auth()
   if (!session?.user?.id) return { ok: false, error: 'Sign in again to delete your account' }
-  if (!rateLimit(await clientKey('delete', session.user.id), 5, 60 * 60 * 1000).ok) return { ok: false, error: 'Too many attempts. Try again later.' }
+  if (!(await rateLimit(await clientKey('delete', session.user.id), 5, 60 * 60 * 1000)).ok) return { ok: false, error: 'Too many attempts. Try again later.' }
 
   const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { password: true, role: true } })
   if (!user?.password || !(await bcrypt.compare(parsed.data.password, user.password))) return { ok: false, error: 'Password is incorrect' }

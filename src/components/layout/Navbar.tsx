@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { buttonClass } from '@/components/ui/button-styles'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
-import { Globe, Menu, X, ChevronDown, User, LogOut, LayoutDashboard, Settings, ClipboardList, Bookmark } from 'lucide-react'
+import { Globe, Menu, X, ChevronDown, User, LogOut, LayoutDashboard, Settings, ClipboardList, Bookmark, ShieldCheck } from 'lucide-react'
 import { cn } from '@/lib/utils/format'
 import { logoutAction } from '@/lib/auth/actions'
 
@@ -115,6 +115,13 @@ export function Navbar({ user }: NavbarProps) {
                       >
                         <User size={15} /> My Profile
                       </Link>
+                      <Link
+                        href="/account/security"
+                        className="flex items-center gap-2.5 px-3 py-2 text-sm text-surface-700 hover:bg-surface-50"
+                        onClick={() => setUserMenuOpen(false)}
+                      >
+                        <ShieldCheck size={15} /> Sign-in security
+                      </Link>
                       {(user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && (
                         <Link
                           href="/admin"
@@ -174,6 +181,7 @@ export function Navbar({ user }: NavbarProps) {
                   <Link href="/applications" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>My applications</Link>
                   <Link href="/saved" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>Saved</Link>
                   <Link href="/profile" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>My profile</Link>
+                  <Link href="/account/security" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>Sign-in security</Link>
                   <form action={logoutAction}><button type="submit" className="block w-full text-left px-3 py-2 text-sm text-danger-600">Sign out</button></form>
                 </>
               ) : (

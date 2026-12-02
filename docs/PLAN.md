@@ -165,5 +165,9 @@ Deviations from this plan, all recorded in the specs:
 Open:
 - Push to GitHub and run CI (blocked: the GitHub account is not connected to this Kiro session).
 - Choose a host and deploy (docs/DEPLOYMENT.md).
-- Before public launch: shared rate-limit store, email provider, admin 2FA (docs/SECURITY_REVIEW.md).
+- Before public launch: configure an email provider (docs/DEPLOYMENT.md).
 - Verify the 15 seed records as an admin, and add more records.
+
+## 10. Phase 7: launch readiness (spec 13)
+
+Done: database-backed rate limiting, a `Mailer` interface (Resend, dev outbox), TOTP two-factor sign-in with recovery codes, required for admins. Remaining open items are the decisions in section 9: hosting, email provider account, and verifying the seed records.

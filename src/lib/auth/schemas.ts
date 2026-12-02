@@ -10,7 +10,12 @@ export const registerSchema = z.object({
   password,
 })
 
-export const loginSchema = z.object({ email, password: z.string().min(1).max(72) })
+export const loginSchema = z.object({
+  email,
+  password: z.string().min(1).max(72),
+  // TOTP code (6 digits) or recovery code (xxxx-xxxx). Optional: only asked for when enabled.
+  code: z.string().trim().max(20).optional().transform((s) => s || undefined),
+})
 
 export const forgotSchema = z.object({ email })
 

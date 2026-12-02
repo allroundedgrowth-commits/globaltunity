@@ -23,6 +23,13 @@ model User {
   password      String?
   role          String    @default("USER") // USER | ADMIN | SUPER_ADMIN
   plan          String    @default("FREE") // FREE | PRO | ORG
+
+  // Two-factor sign-in (spec 13 R3). Secrets are AES-256-GCM encrypted; recovery codes are SHA-256 hashes.
+  totpSecret        String?
+  totpPendingSecret String?
+  totpEnabledAt     DateTime?
+  totpLastStep      Int?
+  recoveryCodes     String?   // JSON: string[] of hashes; used codes are removed
   resetTokens   PasswordResetToken[]
   reports       OpportunityReport[]
   submissions   OpportunitySubmission[]
@@ -364,4 +371,26 @@ model OpportunitySubmission {
 
   @@index([status])
   @@map("opportunity_submissions")
+}
+
+/// Shared rate-limit counters (spec 13 R1). One row per key and window.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+  @@map("rate_limits")
+}
+
+/// Development and test mail sink (spec 13 R2.3). Never used in production.
+model EmailOutbox {
+  id        String   @id @default(cuid())
+  to        String
+  subject   String
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([to, createdAt])
+  @@map("email_outbox")
 }

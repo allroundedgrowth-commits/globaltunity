@@ -12,11 +12,20 @@ const schema = z
     OPENAI_API_KEY: z.string().optional().transform((s) => s || undefined),
     AI_MODEL: z.string().default('gpt-4o-mini'),
     RATE_LIMIT_SCALE: z.coerce.number().int().min(1).default(1),
+    RESEND_API_KEY: z.string().optional().transform((s) => s || undefined),
+    EMAIL_FROM: z.string().optional().transform((s) => s || undefined),
+    EMAIL_OUTBOX: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
     TRUST_PROXY: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   })
   .superRefine((e, ctx) => {
     if (e.RATE_LIMIT_SCALE !== 1 && !isLocal(e.NEXT_PUBLIC_APP_URL)) {
       ctx.addIssue({ code: 'custom', path: ['RATE_LIMIT_SCALE'], message: 'RATE_LIMIT_SCALE is for local tests only; it is refused unless the app URL is localhost' })
+    }
+    if (e.EMAIL_OUTBOX && !isLocal(e.NEXT_PUBLIC_APP_URL)) {
+      ctx.addIssue({ code: 'custom', path: ['EMAIL_OUTBOX'], message: 'EMAIL_OUTBOX is for local tests only; it is refused unless the app URL is localhost' })
+    }
+    if (!!e.RESEND_API_KEY !== !!e.EMAIL_FROM) {
+      ctx.addIssue({ code: 'custom', path: ['EMAIL_FROM'], message: 'Set RESEND_API_KEY and EMAIL_FROM together' })
     }
     if (e.NODE_ENV === 'production' && e.NEXT_PUBLIC_APP_URL.startsWith('http://') && !isLocal(e.NEXT_PUBLIC_APP_URL)) {
       ctx.addIssue({ code: 'custom', path: ['NEXT_PUBLIC_APP_URL'], message: 'Use an https:// URL in production' })

@@ -1,9 +1,8 @@
-// Fixed-window in-memory limiter. Fine for a single instance and for development.
-// Replace with a shared store (Redis) behind this same function before scaling out.
+// Rate limiting backed by the database (spec 13 R1), so limits hold across server
+// instances and restarts. The storage logic lives in lib/db/rate-limit.ts.
 
 import { env } from '@/lib/env'
-
-const buckets = new Map<string, { count: number; resetAt: number }>()
+import { hitCounter } from '@/lib/db/rate-limit'
 
 /**
  * RATE_LIMIT_SCALE multiplies every limit. It exists only for the local end-to-end suite,
@@ -12,16 +11,8 @@ const buckets = new Map<string, { count: number; resetAt: number }>()
  */
 const scale = () => env().RATE_LIMIT_SCALE
 
-export function rateLimit(key: string, baseLimit: number, windowMs: number, now = Date.now()) {
-  const limit = baseLimit * scale()
-  const b = buckets.get(key)
-  if (!b || b.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs })
-    return { ok: true as const }
-  }
-  if (b.count >= limit) return { ok: false as const, retryAfterMs: b.resetAt - now }
-  b.count++
-  return { ok: true as const }
+export async function rateLimit(key: string, baseLimit: number, windowMs: number, now = new Date()) {
+  return hitCounter(key, baseLimit * scale(), windowMs, now)
 }
 
 /**
