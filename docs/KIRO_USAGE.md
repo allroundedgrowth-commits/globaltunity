@@ -65,3 +65,4 @@ This file records actual usage for the Kiroween submission. Entries are added on
   - an optional email reply-to address.
 - Rehearsed the Vercel build twice against a real PostgreSQL server with Vercel's variables set. No development accounts were created in either run; the second deploy changed nothing.
 - Checked Resend's docs: a Gmail sender cannot be verified, so the guide uses Resend's test sender until a domain is verified.
+- Merged PR #2, created `main` from the merged history, and removed the merged feature branches. Changing the default branch to `main` needs the repo owner (the sandbox token cannot edit repository settings).
