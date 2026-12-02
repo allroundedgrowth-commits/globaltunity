@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Calendar } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { formatCurrency } from '@/lib/utils/format'
+import { UsdEquivalent } from './UsdEquivalent'
 import { FUNDING_TYPE_LABELS, type MatchResult, type OpportunityWithCategory } from '@/types'
 import { CycleBadge, VerificationBadge } from './badges'
 import { LocalDateTime } from './LocalDateTime'
@@ -40,6 +41,7 @@ export function OpportunityCard({ opportunity: o, timeZone }: { opportunity: Opp
           <Badge variant={FUNDING_VARIANT[o.fundingType]} size="sm">
             {funding}
             {o.fundingAmount ? ` · ${formatCurrency(o.fundingAmount, o.fundingCurrency)}` : ''}
+            {o.fundingAmount ? <UsdEquivalent amount={o.fundingAmount} currency={o.fundingCurrency} /> : null}
           </Badge>
           {o.isRemote && <Badge variant="neutral" size="sm">Remote</Badge>}
           {o.isInPerson && !o.isRemote && <Badge variant="neutral" size="sm">In person</Badge>}
