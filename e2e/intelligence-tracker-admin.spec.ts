@@ -10,6 +10,8 @@ const E2E_SUB = 'E2E Submitted Fellowship'
 test.afterAll(async () => {
   await prisma.opportunity.deleteMany({ where: { title: { in: [E2E_TITLE, E2E_SUB] } } })
   await prisma.opportunitySubmission.deleteMany({ where: { title: E2E_SUB } })
+  // Reports keep their row when the reporter is deleted (userId is set to null), so remove them first.
+  await prisma.opportunityReport.deleteMany({ where: { user: { email: { startsWith: 'e2e-' } } } })
   await prisma.user.deleteMany({ where: { email: { startsWith: 'e2e-' } } })
   await prisma.$disconnect()
 })
