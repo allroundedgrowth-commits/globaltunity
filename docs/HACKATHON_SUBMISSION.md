@@ -10,25 +10,27 @@ Requirements below are taken from AWS's Japanese summary of the official Devpost
 |---|---|
 | New project, built during the submission period (from 30 Oct 2026) | Yes. First commit 2 Dec 2026. Uses frameworks and libraries only; no earlier project code. |
 | Public GitHub repository | Yes: `allroundedgrowth-commits/globaltunity` |
-| Open-source licence file, shown in the repo's About panel | **Missing. The owner must choose a licence (e.g. MIT) and add `LICENSE`.** |
+| Open-source licence file, shown in the repo's About panel | Yes: MIT (`LICENSE`) |
 | `/.kiro` directory at the repo root, not in `.gitignore` | Yes: specs, steering, hooks, agent briefs |
 | Working app URL, with judge sign-in details if needed | **Blocked on the Vercel deploy** (docs/DEPLOYMENT.md) |
 | Text description of features | Draft below |
 | Demo video under 3 minutes, on YouTube, showing the app running | **To record.** Script: docs/DEMO_SCRIPT.md |
 | Write-up of how Kiro was used | Draft below; full log in docs/KIRO_USAGE.md |
-| One category chosen | **Owner decision** (see below) |
+| One category chosen | Frankenstein |
 | Everything in English | Yes |
 
-## Category
+## Category: Frankenstein
 
-An entry goes in one of four categories. Stage 1 of judging is pass/fail on theme fit and Kiro use, so this choice matters.
+Chosen by the owner on 2 December 2026. Frankenstein rewards stitching together technologies that don't normally go together. Stage 1 of judging is pass/fail on theme fit, so the description must make the case (pitch below).
 
-| Category | Fit |
-|---|---|
-| Frankenstein: combine technologies that don't normally go together | Closest fit. Globetunity stitches a deterministic eligibility rules engine, a weighted matching engine checked by property-based tests, an LLM that may only quote stored, source-cited data, and a human verification workflow. The case has to be argued in the description. |
-| Costume Contest: a polished, haunting UI | Would need a spooky redesign. Not realistic before the deadline. |
-| Resurrection: revive obsolete technology | No fit. |
-| Skeleton Crew: a template plus two apps built from it | No fit without a second app. |
+**Pitch:** Globetunity stitches together parts that usually live apart:
+- a deterministic eligibility rules engine, the kind used in benefits or compliance systems;
+- a weighted matching engine whose rules are checked by property-based tests;
+- an LLM that is only allowed to quote stored, source-cited facts;
+- European Central Bank exchange-rate data;
+- a human verification workflow with two-factor sign-in and an audit log.
+
+Each part covers another part's weakness. The rules engine never guesses. The LLM explains but never decides. A human confirms the facts both rely on.
 
 ## Description (draft)
 
