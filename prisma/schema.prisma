@@ -23,6 +23,7 @@ model User {
   role          String    @default("USER") // USER | ADMIN | SUPER_ADMIN
   plan          String    @default("FREE") // FREE | PRO | ORG
   resetTokens   PasswordResetToken[]
+  reports       OpportunityReport[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -158,7 +159,11 @@ model Opportunity {
   // Eligibility — JSON strings
   eligibleCountries   String? // JSON: string[] or ["ALL"]
   eligibleCitizenship String? // JSON: string[]
-  excludedCountries   String? // JSON: string[]
+  excludedCountries   String? // JSON: string[] — residence-based exclusion
+  excludedCitizenship String? // JSON: string[] — citizenship-based exclusion
+  // How residence and citizenship lists combine:
+  // ALL_LISTED = every stated list must pass; ANY_LISTED = either residence or citizenship is enough
+  countryMatch        String  @default("ALL_LISTED")
 
   // Education requirements
   minEducationLevel String?  // EducationLevel enum
@@ -179,7 +184,9 @@ model Opportunity {
   applicationUrl          String
   openingDate             DateTime?
   closingDate             DateTime?
-  timeZone                String?   @default("UTC")
+  timeZone                String?
+  // Recurring programmes are often closed between rounds without a stated date.
+  applicationCycle        String    @default("UNKNOWN") // OPEN | CLOSED | ROLLING | UNKNOWN
 
   // Verification
   verificationStatus String   @default("PENDING") // VerificationStatus enum
@@ -187,6 +194,14 @@ model Opportunity {
   verifiedBy         String?
   sourceUrl          String?
   sourceOrg          String?
+  sourceCheckedAt    DateTime? // when someone last read the official page for this record
+  sourceNotes        String?   // what the official page said and what it did not state
+
+  // Data quality
+  dedupeKey          String?   @unique // sha1(normalised title | normalised provider)
+  contentHash        String?             // detects changes between imports
+  eligibilityNotes   String?             // human-readable conditions that are not machine-checkable
+  isInPerson         Boolean   @default(true)
 
   // Status
   status        String  @default("ACTIVE") // OpportunityStatus enum
@@ -202,7 +217,11 @@ model Opportunity {
   savedBy        SavedOpportunity[]
   applications   Application[]
   recentlyViewed RecentlyViewedOpportunity[]
+  reports        OpportunityReport[]
 
+  @@index([status, closingDate])
+  @@index([verificationStatus])
+  @@index([categoryId])
   @@map("opportunities")
 }
 
@@ -287,4 +306,36 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+model OpportunityReport {
+  id            String    @id @default(cuid())
+  opportunityId String
+  userId        String?
+  type          String    // DEADLINE | ELIGIBILITY | LINK | FUNDING | OTHER
+  message       String
+  status        String    @default("OPEN") // OPEN | RESOLVED | REJECTED
+  resolvedBy    String?
+  resolvedAt    DateTime?
+  resolution    String?
+  createdAt     DateTime  @default(now())
+
+  opportunity Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  user        User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@map("opportunity_reports")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?  // null for system jobs such as imports and expiry
+  action    String   // e.g. IMPORT_CREATE, IMPORT_UPDATE, EXPIRE, VERIFY
+  entity    String
+  entityId  String
+  diff      String?  // JSON
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@map("audit_logs")
 }

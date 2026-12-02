@@ -13,6 +13,9 @@ inclusion: always
 6. Duplicates: detect by normalized title + provider and by application URL host+path. Flag for admin review; do not auto-merge.
 7. Users can report incorrect information. Reports are stored and surfaced in the admin data-quality view.
 
+8. `PENDING` = taken from a recorded official page, awaiting admin confirmation. Secondary sources (news, university pages, aggregators) may inform `eligibilityNotes` and `sourceNotes` but never machine-checked fields, and must be named as secondary.
+9. Recurring programmes between rounds are `applicationCycle: CLOSED`, not expired. Do not invent the next round's dates.
+
 ## Statuses
 Verification: `VERIFIED | PENDING | UNVERIFIED | EXPIRED | ARCHIVED`.
 Publication: `DRAFT | ACTIVE | EXPIRED | ARCHIVED`.

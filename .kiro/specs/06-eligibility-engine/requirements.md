@@ -12,7 +12,9 @@ Pure, deterministic evaluation of each stated opportunity requirement against a 
 
 ### R2 Hard requirements
 1. WHEN the closing date is before `now` THEN availability SHALL be `FAIL`.
-2. WHEN the user's residence or citizenship is in `excludedCountries` THEN the result SHALL be `FAIL`, even if eligible countries contains `ALL`.
+2. WHEN the user's residence is in `excludedCountries`, or their citizenship is in `excludedCitizenship`, THEN the result SHALL be `FAIL`, even if eligible countries contains `ALL`. (Changed in Phase 2: one combined list wrongly excluded e.g. non-UK citizens living in the UK from Gates Cambridge.)
+2a. WHEN an exclusion list exists and the matching profile fact is missing THEN the result SHALL NOT be `PASS` (found by property test).
+2b. WHEN `countryMatch` is `ANY_LISTED` THEN either a listed residence or a listed citizenship SHALL be enough (e.g. Leaders Africa).
 3. WHEN `eligibleCountries` is `null` THEN country eligibility SHALL be `UNKNOWN`. WHEN it contains `ALL` THEN `PASS`.
 4. Citizenship SHALL be evaluated only when the opportunity states a citizenship list.
 5. Education level SHALL be compared on the ordered scale SECONDARY < UNDERGRADUATE < POSTGRADUATE < PHD < POSTDOC. WHEN a bound exists and the user's level is PROFESSIONAL, OTHER or missing THEN `UNKNOWN`.

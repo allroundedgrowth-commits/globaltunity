@@ -20,3 +20,11 @@ This file records actual usage for the Kiroween submission. Entries are added on
 - Built progressive onboarding and profile editing from one Zod schema.
 - Added Playwright e2e tests (8) and ran them against a production build. A screenshot review then found the main landing CTA rendered white on white; fixed with a button style helper that also removed nine buttons nested inside links.
 - Disabled the draft match panel and the assistant on detail pages until Phase 3 replaces them, so no misleading scores are shown.
+
+## 2026-12-02 (Phase 2)
+- Worked from specs 04, 05 and 11. Built a Zod import schema that enforces the data-integrity steering rules (no VERIFIED from imports; no deadline or amount without a recorded source), a JSON importer with dry run, dedupe by programme, audit log and duplicate flagging, and moved seed data to `data/opportunities/curated.json`.
+- Checked all 15 seed programmes against official pages. Many draft facts were wrong (Leaders Africa length, Wellcome country rules, UN internships "remote", ITC-ILO "fully funded", DAAD amount). Result: 11 PENDING with sources, 4 UNVERIFIED where no official page loaded.
+- The real data exposed schema gaps: citizenship-only exclusions (Gates Cambridge), residence-or-citizenship rules (Leaders Africa), and closed-between-rounds programmes. Added fields and updated spec 05, spec 06 and the data-integrity steering.
+- A fast-check property ("removing a fact never moves the verdict toward PASS") found a real bug: a missing residence passed an opportunity that excludes some residents. Fixed and added a regression test.
+- An e2e test with an Indian time zone found a hydration bug that left server-locale dates on screen. Fixed; added a Brazilian locale test.
+- Tests: 43 unit/property/integration (Vitest), 15 end-to-end (Playwright), all passing on a production build.

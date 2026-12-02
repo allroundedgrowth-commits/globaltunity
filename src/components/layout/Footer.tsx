@@ -71,8 +71,6 @@ export function Footer() {
           <p className="text-xs">
             Built for{' '}
             <span className="text-brand-400 font-medium">Kiroween 2026</span>
-            {' '}·{' '}
-            Powered by AI, built for everyone.
           </p>
         </div>
       </div>

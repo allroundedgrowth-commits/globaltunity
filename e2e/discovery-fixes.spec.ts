@@ -24,7 +24,7 @@ test('unverified listing shows a notice and no verified badge', async ({ page })
   await page.goto(`/opportunities/${opp.slug}`)
   await expect(page.getByText('Not yet verified.')).toBeVisible()
   await expect(page.getByText('Verified', { exact: true })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: /Apply Now/ })).toHaveAttribute('href', opp.applicationUrl)
+  await expect(page.getByRole('link', { name: /Go to official application/ })).toHaveAttribute('href', opp.applicationUrl)
 })
 
 test('save toggles and the dashboard count follows', async ({ page }) => {

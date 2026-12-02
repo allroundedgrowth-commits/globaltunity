@@ -1,231 +1,292 @@
-import { Suspense } from 'react'
-import { Search, Filter, SlidersHorizontal } from 'lucide-react'
-import { OpportunityCard } from '@/components/opportunities/OpportunityCard'
-import { getOpportunities, getCategories } from '@/lib/db/opportunities'
-import { auth } from '@/lib/auth'
-import { getUserSavedOpportunityIds } from '@/lib/db/opportunities'
-import type { OpportunityFilters } from '@/types'
 import Link from 'next/link'
-
-interface SearchParams {
-  q?: string
-  category?: string
-  educationLevel?: string
-  fundingType?: string
-  isFullyFunded?: string
-  isRemote?: string
-  sort?: string
-  page?: string
-}
+import { Search, SlidersHorizontal, X } from 'lucide-react'
+import { OpportunityCard } from '@/components/opportunities/OpportunityCard'
+import { buttonClass } from '@/components/ui/button-styles'
+import { getCategories } from '@/lib/db/opportunities'
+import { getProfile } from '@/lib/db/profile'
+import { auth } from '@/lib/auth'
+import { searchOpportunities } from '@/lib/services/opportunity-search'
+import { parseSearchParams, FILTER_KEYS, type RawParams, type SearchParams } from '@/lib/search/params'
+import { getCountriesByRegion, getCountryName } from '@/lib/utils/countries'
+import { EDUCATION_LEVEL_LABELS, FUNDING_TYPE_LABELS, VERIFICATION_LABELS } from '@/types'
 
 export const metadata = {
-  title: 'Browse Opportunities',
-  description: 'Discover scholarships, fellowships, grants, internships and global opportunities.',
+  title: 'Browse opportunities',
+  description: 'Search scholarships, fellowships, grants, internships and other opportunities by country, education, funding and deadline.',
 }
 
-export default async function OpportunitiesPage({
-  searchParams,
-}: {
-  searchParams: Promise<SearchParams>
-}) {
-  const params = await searchParams
-  const session = await auth()
+const REGIONS = [...getCountriesByRegion().entries()].sort(([a], [b]) => a.localeCompare(b))
 
-  const filters: OpportunityFilters = {
-    q: params.q,
-    category: params.category,
-    educationLevel: params.educationLevel as any,
-    fundingType: params.fundingType as any,
-    isFullyFunded: params.isFullyFunded === 'true',
-    isRemote: params.isRemote === 'true',
-    sort: (params.sort as any) || 'newest',
-    page: parseInt(params.page || '1'),
-    limit: 24,
+function CountryOptions() {
+  return (
+    <>
+      {REGIONS.map(([region, list]) => (
+        <optgroup key={region} label={region}>
+          {list.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+        </optgroup>
+      ))}
+    </>
+  )
+}
+
+/** Serialises parsed params back into a query string, optionally changing some keys. */
+function href(p: SearchParams, change: Partial<Record<keyof SearchParams, string | number | boolean | undefined>> = {}) {
+  const merged: Record<string, unknown> = { ...p, ...change }
+  const qs = new URLSearchParams()
+  for (const [k, v] of Object.entries(merged)) if (v !== undefined && v !== false && v !== '') qs.set(k, String(v))
+  const s = qs.toString()
+  return s ? `/opportunities?${s}` : '/opportunities'
+}
+
+function chipLabel(k: (typeof FILTER_KEYS)[number], p: SearchParams, categoryName: (slug: string) => string): string {
+  switch (k) {
+    case 'q': return `“${p.q}”`
+    case 'category': return categoryName(p.category!)
+    case 'country': return `Lives in ${getCountryName(p.country!)}`
+    case 'citizenship': return `Citizen of ${getCountryName(p.citizenship!)}`
+    case 'educationLevel': return EDUCATION_LEVEL_LABELS[p.educationLevel!]
+    case 'field': return `Field: ${p.field}`
+    case 'fundingType': return FUNDING_TYPE_LABELS[p.fundingType!]
+    case 'fullyFunded': return 'Fully funded'
+    case 'closesWithin': return `Closes within ${p.closesWithin} days`
+    case 'age': return `Age ${p.age}`
+    case 'experience': return `${p.experience} yrs experience`
+    case 'format': return p.format === 'remote' ? 'Remote' : 'In person'
+    case 'verification': return VERIFICATION_LABELS[p.verification!]
+    case 'openNow': return 'Open now'
   }
+}
 
-  const [result, categories, savedIds] = await Promise.all([
-    getOpportunities(filters),
+const ageFrom = (dob: Date | null) => {
+  if (!dob) return undefined
+  const now = new Date()
+  let a = now.getFullYear() - dob.getFullYear()
+  if (now < new Date(now.getFullYear(), dob.getMonth(), dob.getDate())) a--
+  return a
+}
+
+export default async function OpportunitiesPage({ searchParams }: { searchParams: Promise<RawParams> }) {
+  const p = parseSearchParams(await searchParams)
+  const session = await auth()
+  const [result, categories, profile] = await Promise.all([
+    searchOpportunities(p),
     getCategories(),
-    session?.user ? getUserSavedOpportunityIds((session.user as any).id) : Promise.resolve([]),
+    session?.user?.id ? getProfile(session.user.id) : Promise.resolve(null),
   ])
+  const categoryName = (slug: string) => categories.find((c) => c.slug === slug)?.name ?? slug
+  const active = FILTER_KEYS.filter((k) => p[k] !== undefined)
 
-  const savedSet = new Set(savedIds)
+  const profileHref = profile?.countryOfResidence
+    ? href({}, {
+        country: profile.countryOfResidence,
+        citizenship: profile.countryOfCitizenship ?? undefined,
+        educationLevel: profile.educationLevel ?? undefined,
+        age: ageFrom(profile.dateOfBirth),
+        experience: profile.yearsOfExperience ?? undefined,
+        includeUnstated: true,
+      })
+    : null
 
   return (
     <div className="min-h-screen bg-surface-50">
-      {/* Header */}
       <div className="bg-white border-b border-surface-200">
         <div className="container-page py-8">
-          <h1 className="text-2xl font-bold text-surface-900 mb-1">Browse Opportunities</h1>
-          <p className="text-surface-500 text-sm">
-            {result.total.toLocaleString()} opportunities found
-            {params.q && ` for "${params.q}"`}
-            {params.category && ` in ${params.category}`}
+          <h1 className="text-2xl font-bold text-surface-900">Browse opportunities</h1>
+          <p className="text-surface-500 text-sm mt-1" aria-live="polite">
+            {result.total} {result.total === 1 ? 'opportunity' : 'opportunities'} found
           </p>
         </div>
       </div>
 
-      <div className="container-page py-8">
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* Sidebar filters */}
-          <aside className="w-full lg:w-64 flex-shrink-0">
-            <div className="card p-5">
-              <h2 className="text-sm font-semibold text-surface-900 mb-4 flex items-center gap-2">
-                <SlidersHorizontal size={15} /> Filters
-              </h2>
+      <div className="container-page py-8 flex flex-col lg:flex-row gap-6">
+        <aside className="w-full lg:w-72 flex-shrink-0" aria-label="Filters">
+          <form method="GET" action="/opportunities" className="card p-5 space-y-4">
+            <h2 className="text-sm font-semibold text-surface-900 flex items-center gap-2">
+              <SlidersHorizontal size={15} aria-hidden /> Filters
+            </h2>
 
-              <form method="GET" className="space-y-5">
-                {/* Preserve search query */}
-                {params.q && <input type="hidden" name="q" value={params.q} />}
-
-                {/* Search */}
-                <div>
-                  <label className="label">Search</label>
-                  <div className="relative">
-                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" />
-                    <input
-                      type="text"
-                      name="q"
-                      defaultValue={params.q}
-                      placeholder="Keywords..."
-                      className="input pl-9 text-sm"
-                    />
-                  </div>
-                </div>
-
-                {/* Category */}
-                <div>
-                  <label className="label">Category</label>
-                  <select name="category" defaultValue={params.category || ''} className="input text-sm">
-                    <option value="">All categories</option>
-                    {categories.map((cat: any) => (
-                      <option key={cat.id} value={cat.slug}>
-                        {cat.icon} {cat.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Education Level */}
-                <div>
-                  <label className="label">Education Level</label>
-                  <select name="educationLevel" defaultValue={params.educationLevel || ''} className="input text-sm">
-                    <option value="">Any level</option>
-                    <option value="SECONDARY">Secondary School</option>
-                    <option value="UNDERGRADUATE">Undergraduate</option>
-                    <option value="POSTGRADUATE">Postgraduate</option>
-                    <option value="PHD">PhD</option>
-                    <option value="PROFESSIONAL">Professional</option>
-                  </select>
-                </div>
-
-                {/* Funding Type */}
-                <div>
-                  <label className="label">Funding</label>
-                  <select name="fundingType" defaultValue={params.fundingType || ''} className="input text-sm">
-                    <option value="">Any funding</option>
-                    <option value="FULLY_FUNDED">Fully Funded</option>
-                    <option value="PARTIAL_FUNDING">Partial Funding</option>
-                    <option value="STIPEND">Stipend</option>
-                    <option value="GRANT">Grant</option>
-                    <option value="PRIZE">Prize</option>
-                  </select>
-                </div>
-
-                {/* Checkboxes */}
-                <div className="space-y-2">
-                  <label className="flex items-center gap-2 text-sm text-surface-700 cursor-pointer">
-                    <input type="checkbox" name="isFullyFunded" value="true" defaultChecked={params.isFullyFunded === 'true'} className="rounded border-surface-300 text-brand-600" />
-                    Fully funded only
-                  </label>
-                  <label className="flex items-center gap-2 text-sm text-surface-700 cursor-pointer">
-                    <input type="checkbox" name="isRemote" value="true" defaultChecked={params.isRemote === 'true'} className="rounded border-surface-300 text-brand-600" />
-                    Remote only
-                  </label>
-                </div>
-
-                {/* Sort */}
-                <div>
-                  <label className="label">Sort by</label>
-                  <select name="sort" defaultValue={params.sort || 'newest'} className="input text-sm">
-                    <option value="newest">Newest first</option>
-                    <option value="deadline">Deadline (soonest)</option>
-                    <option value="relevance">Most viewed</option>
-                  </select>
-                </div>
-
-                <button type="submit" className="btn-primary w-full text-sm">
-                  Apply Filters
-                </button>
-
-                {(params.q || params.category || params.educationLevel || params.fundingType || params.isFullyFunded || params.isRemote) && (
-                  <Link href="/opportunities" className="block text-center text-xs text-surface-500 hover:text-surface-700">
-                    Clear all filters
-                  </Link>
-                )}
-              </form>
-            </div>
-          </aside>
-
-          {/* Results */}
-          <div className="flex-1">
-            {result.items.length === 0 ? (
-              <div className="card p-12 text-center">
-                <p className="text-4xl mb-3">🔍</p>
-                <h3 className="font-semibold text-surface-900 mb-2">No opportunities found</h3>
-                <p className="text-sm text-surface-500 mb-4">Try adjusting your filters or search terms.</p>
-                <Link href="/opportunities" className="text-sm font-medium text-brand-600 hover:text-brand-700">
-                  Clear filters →
-                </Link>
-              </div>
-            ) : (
-              <>
-                {!session && (
-                  <div className="mb-5 p-4 bg-brand-50 border border-brand-100 rounded-xl text-sm text-brand-700 flex items-center gap-3">
-                    <span className="text-lg">✨</span>
-                    <span>
-                      <Link href="/auth/register" className="font-semibold hover:underline">Create a free profile</Link>{' '}
-                      to see your personalized match score for every opportunity.
-                    </span>
-                  </div>
-                )}
-
-                <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {result.items.map((opp) => (
-                    <OpportunityCard
-                      key={opp.id}
-                      opportunity={opp}
-                      saved={savedSet.has(opp.id)}
-                    />
-                  ))}
-                </div>
-
-                {/* Pagination */}
-                {result.totalPages > 1 && (
-                  <div className="flex justify-center gap-2 mt-8">
-                    {Array.from({ length: Math.min(result.totalPages, 7) }, (_, i) => i + 1).map((p) => {
-                      const pageParams = new URLSearchParams(params as any)
-                      pageParams.set('page', String(p))
-                      return (
-                        <Link
-                          key={p}
-                          href={`/opportunities?${pageParams}`}
-                          className={`w-9 h-9 flex items-center justify-center rounded-lg text-sm font-medium transition-colors ${
-                            p === result.page
-                              ? 'bg-brand-600 text-white'
-                              : 'bg-white border border-surface-200 text-surface-700 hover:bg-surface-50'
-                          }`}
-                        >
-                          {p}
-                        </Link>
-                      )
-                    })}
-                  </div>
-                )}
-              </>
+            {profileHref && (
+              <Link href={profileHref} className={buttonClass({ variant: 'secondary', size: 'sm' }, 'w-full')}>
+                Use my profile
+              </Link>
             )}
-          </div>
-        </div>
+
+            <div>
+              <label htmlFor="q" className="label">Keywords</label>
+              <div className="relative">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" aria-hidden />
+                <input id="q" name="q" type="search" defaultValue={p.q} placeholder="e.g. public health" className="input pl-9" />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="category" className="label">Type</label>
+              <select id="category" name="category" defaultValue={p.category ?? ''} className="input">
+                <option value="">All types</option>
+                {categories.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}
+              </select>
+            </div>
+
+            <fieldset className="space-y-3">
+              <legend className="label">Where you are from</legend>
+              <div>
+                <label htmlFor="country" className="text-xs text-surface-600">Country you live in</label>
+                <select id="country" name="country" defaultValue={p.country ?? ''} className="input mt-1">
+                  <option value="">Any</option>
+                  <CountryOptions />
+                </select>
+              </div>
+              <div>
+                <label htmlFor="citizenship" className="text-xs text-surface-600">Citizenship</label>
+                <select id="citizenship" name="citizenship" defaultValue={p.citizenship ?? ''} className="input mt-1">
+                  <option value="">Any</option>
+                  <CountryOptions />
+                </select>
+              </div>
+              <label className="flex items-start gap-2 text-sm text-surface-700">
+                <input type="checkbox" name="includeUnstated" value="true" defaultChecked={!!p.includeUnstated} className="mt-0.5 rounded border-surface-300" />
+                <span>Include listings where eligible countries are not stated</span>
+              </label>
+            </fieldset>
+
+            <div>
+              <label htmlFor="educationLevel" className="label">Your education level</label>
+              <select id="educationLevel" name="educationLevel" defaultValue={p.educationLevel ?? ''} className="input">
+                <option value="">Any</option>
+                {Object.entries(EDUCATION_LEVEL_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="field" className="label">Academic field</label>
+              <input id="field" name="field" defaultValue={p.field} placeholder="e.g. engineering" className="input" />
+            </div>
+
+            <div>
+              <label htmlFor="fundingType" className="label">Funding</label>
+              <select id="fundingType" name="fundingType" defaultValue={p.fundingType ?? ''} className="input">
+                <option value="">Any</option>
+                {Object.entries(FUNDING_TYPE_LABELS).filter(([v]) => v !== 'UNKNOWN').map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+              <label className="flex items-center gap-2 text-sm text-surface-700 mt-2">
+                <input type="checkbox" name="fullyFunded" value="true" defaultChecked={!!p.fullyFunded} className="rounded border-surface-300" />
+                Fully funded only
+              </label>
+            </div>
+
+            <div>
+              <label htmlFor="closesWithin" className="label">Deadline</label>
+              <select id="closesWithin" name="closesWithin" defaultValue={p.closesWithin?.toString() ?? ''} className="input">
+                <option value="">Any time</option>
+                <option value="7">Closes within 7 days</option>
+                <option value="30">Closes within 30 days</option>
+                <option value="90">Closes within 90 days</option>
+              </select>
+              <label className="flex items-center gap-2 text-sm text-surface-700 mt-2">
+                <input type="checkbox" name="openNow" value="true" defaultChecked={!!p.openNow} className="rounded border-surface-300" />
+                Accepting applications now
+              </label>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="age" className="label">Your age</label>
+                <input id="age" name="age" type="number" min={13} max={110} defaultValue={p.age} className="input" />
+              </div>
+              <div>
+                <label htmlFor="experience" className="label">Years of work</label>
+                <input id="experience" name="experience" type="number" min={0} max={60} defaultValue={p.experience} className="input" />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="format" className="label">Format</label>
+              <select id="format" name="format" defaultValue={p.format ?? ''} className="input">
+                <option value="">Any</option>
+                <option value="remote">Remote</option>
+                <option value="in-person">In person</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="verification" className="label">Checking status</label>
+              <select id="verification" name="verification" defaultValue={p.verification ?? ''} className="input">
+                <option value="">Any</option>
+                {(['VERIFIED', 'PENDING', 'UNVERIFIED'] as const).map((v) => <option key={v} value={v}>{VERIFICATION_LABELS[v]}</option>)}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="sort" className="label">Sort by</label>
+              <select id="sort" name="sort" defaultValue={p.sort ?? 'relevance'} className="input">
+                <option value="relevance">Relevance</option>
+                <option value="deadline">Deadline (soonest)</option>
+                <option value="newest">Recently added</option>
+              </select>
+            </div>
+
+            <button type="submit" className={buttonClass({}, 'w-full')}>Apply filters</button>
+            {active.length > 0 && (
+              <Link href="/opportunities" className="block text-center text-xs text-surface-500 hover:text-surface-700">Clear all filters</Link>
+            )}
+          </form>
+        </aside>
+
+        <section className="flex-1 min-w-0" aria-label="Results">
+          {active.length > 0 && (
+            <ul className="flex flex-wrap gap-2 mb-4" aria-label="Active filters">
+              {active.map((k) => (
+                <li key={k}>
+                  <Link href={href(p, { [k]: undefined, page: undefined })} className="inline-flex items-center gap-1 rounded-full bg-white border border-surface-200 px-3 py-1 text-xs text-surface-700 hover:border-surface-300">
+                    {chipLabel(k, p, categoryName)}
+                    <X size={12} aria-label="Remove filter" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {!session && (
+            <p className="mb-4 rounded-lg border border-brand-100 bg-brand-50 px-4 py-3 text-sm text-brand-700">
+              <Link href="/auth/register" className="font-semibold hover:underline">Create a free profile</Link> to filter by your own details in one click.
+            </p>
+          )}
+
+          {result.items.length === 0 ? (
+            <div className="card p-12 text-center">
+              <h2 className="font-semibold text-surface-900 mb-2">No opportunities match these filters</h2>
+              <p className="text-sm text-surface-500 mb-4">
+                {p.country || p.citizenship
+                  ? 'Many listings do not state which countries are eligible. Try including them, or remove a filter.'
+                  : 'Try removing a filter or using fewer keywords.'}
+              </p>
+              {(p.country || p.citizenship) && !p.includeUnstated && (
+                <Link href={href(p, { includeUnstated: true, page: undefined })} className={buttonClass({ variant: 'secondary', size: 'sm' })}>
+                  Include listings without country rules
+                </Link>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                {result.items.map((o) => (
+                  <OpportunityCard key={o.id} opportunity={o} timeZone={profile?.timeZone ?? undefined} />
+                ))}
+              </div>
+
+              {result.totalPages > 1 && (
+                <nav className="flex justify-center gap-2 mt-8" aria-label="Pages">
+                  {Array.from({ length: result.totalPages }, (_, i) => i + 1).map((n) => (
+                    <Link key={n} href={href(p, { page: n })} aria-current={n === result.page ? 'page' : undefined}
+                      className={`w-9 h-9 flex items-center justify-center rounded-lg text-sm font-medium ${n === result.page ? 'bg-brand-600 text-white' : 'bg-white border border-surface-200 text-surface-700 hover:bg-surface-50'}`}>
+                      {n}
+                    </Link>
+                  ))}
+                </nav>
+              )}
+            </>
+          )}
+        </section>
       </div>
     </div>
   )

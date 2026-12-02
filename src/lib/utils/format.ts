@@ -1,33 +1,11 @@
 // Formatting utilities
 
-import { format, formatDistanceToNow, isPast, isFuture } from 'date-fns'
+import { format } from 'date-fns'
 
 export function formatDate(date: Date | string | null): string {
   if (!date) return 'TBC'
   const d = typeof date === 'string' ? new Date(date) : date
   return format(d, 'dd MMM yyyy')
-}
-
-export function formatDeadline(date: Date | string | null): string {
-  if (!date) return 'Open — no deadline'
-  const d = typeof date === 'string' ? new Date(date) : date
-  if (isPast(d)) return 'Deadline passed'
-  const distance = formatDistanceToNow(d, { addSuffix: true })
-  return `Closes ${distance} · ${format(d, 'dd MMM yyyy')}`
-}
-
-export function isDeadlineSoon(date: Date | string | null): boolean {
-  if (!date) return false
-  const d = typeof date === 'string' ? new Date(date) : date
-  if (isPast(d)) return false
-  const diff = d.getTime() - Date.now()
-  return diff < 14 * 24 * 60 * 60 * 1000 // 14 days
-}
-
-export function isDeadlinePassed(date: Date | string | null): boolean {
-  if (!date) return false
-  const d = typeof date === 'string' ? new Date(date) : date
-  return isPast(d)
 }
 
 export function formatCurrency(

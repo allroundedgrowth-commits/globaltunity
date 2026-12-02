@@ -1,368 +1,206 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ExternalLink, Calendar, MapPin, ArrowLeft, Globe, GraduationCap, Clock, Shield, Bookmark } from 'lucide-react'
-import { getOpportunityBySlug } from '@/lib/db/opportunities'
-import { getUserSavedOpportunityIds } from '@/lib/db/opportunities'
+import { ArrowLeft, ExternalLink, Globe, FileSearch } from 'lucide-react'
+import { getOpportunityBySlug, getUserSavedOpportunityIds } from '@/lib/db/opportunities'
+import { getProfile } from '@/lib/db/profile'
 import { auth } from '@/lib/auth'
-import prisma from '@/lib/db/client'
 import { Badge } from '@/components/ui/Badge'
+import { buttonClass } from '@/components/ui/button-styles'
 import { SaveButton } from '@/components/opportunities/SaveButton'
-import { formatDate, formatDeadline, formatCurrency, isDeadlineSoon, isDeadlinePassed } from '@/lib/utils/format'
+import { CycleBadge, VerificationBadge, verificationHelp } from '@/components/opportunities/badges'
+import { LocalDateTime } from '@/components/opportunities/LocalDateTime'
+import { formatCurrency } from '@/lib/utils/format'
 import { getCountryName } from '@/lib/utils/countries'
-import type { UserProfileData } from '@/types'
-import { EDUCATION_LEVEL_LABELS, FUNDING_TYPE_LABELS } from '@/types'
+import { EDUCATION_LEVEL_LABELS, FUNDING_TYPE_LABELS, type OpportunityWithCategory } from '@/types'
 
 interface Props {
   params: Promise<{ slug: string }>
 }
 
 export async function generateMetadata({ params }: Props) {
-  const { slug } = await params
-  const opp = await getOpportunityBySlug(slug)
-  if (!opp) return { title: 'Not Found' }
-  return {
-    title: opp.title,
-    description: opp.shortDescription,
-  }
+  const opp = await getOpportunityBySlug((await params).slug)
+  return opp ? { title: opp.title, description: opp.shortDescription } : { title: 'Not found' }
 }
 
-function parseProfileFromDb(raw: any): UserProfileData {
-  const parseJson = (val: any): string[] => {
-    if (!val) return []
-    try { return JSON.parse(val) } catch { return [] }
-  }
-  return {
-    ...raw,
-    researchInterests: parseJson(raw.researchInterests),
-    skills: parseJson(raw.skills),
-    careerInterests: parseJson(raw.careerInterests),
-    projectInterests: parseJson(raw.projectInterests),
-    preferredCategories: parseJson(raw.preferredCategories),
-    preferredCountries: parseJson(raw.preferredCountries),
-  }
+const NOT_STATED = <span className="text-surface-400">Not stated</span>
+
+function countries(list: string[] | null, max = 12) {
+  if (!list) return NOT_STATED
+  if (list.includes('ALL')) return 'All countries'
+  const names = list.map(getCountryName).sort()
+  return names.length > max ? `${names.slice(0, max).join(', ')} and ${names.length - max} more` : names.join(', ')
+}
+
+function education(o: OpportunityWithCategory) {
+  const { minEducationLevel: min, maxEducationLevel: max } = o
+  if (!min && !max) return NOT_STATED
+  if (min && max) return `${EDUCATION_LEVEL_LABELS[min]} to ${EDUCATION_LEVEL_LABELS[max]}`
+  return min ? `${EDUCATION_LEVEL_LABELS[min]} or above` : `Up to ${EDUCATION_LEVEL_LABELS[max!]}`
+}
+
+function age(o: OpportunityWithCategory) {
+  if (o.minAge == null && o.maxAge == null) return NOT_STATED
+  if (o.minAge != null && o.maxAge != null) return `${o.minAge} to ${o.maxAge}`
+  return o.minAge != null ? `${o.minAge} or older` : `Up to ${o.maxAge}`
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="py-2.5 grid grid-cols-1 sm:grid-cols-3 gap-1 border-b border-surface-100 last:border-0">
+      <dt className="text-sm text-surface-500">{label}</dt>
+      <dd className="text-sm text-surface-800 sm:col-span-2">{children}</dd>
+    </div>
+  )
+}
+
+function ExtLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline break-all inline-flex items-center gap-1">
+      {children} <ExternalLink size={12} aria-hidden />
+    </a>
+  )
 }
 
 export default async function OpportunityDetailPage({ params }: Props) {
   const { slug } = await params
-  const [opportunity, session] = await Promise.all([
-    getOpportunityBySlug(slug),
-    auth(),
-  ])
+  const [o, session] = await Promise.all([getOpportunityBySlug(slug), auth()])
+  if (!o || o.status === 'DRAFT' || o.status === 'ARCHIVED') notFound()
 
-  if (!opportunity || opportunity.status === 'DRAFT') {
-    notFound()
-  }
-
-  const userId = (session?.user as any)?.id
-
-  // Load user profile and saved status
-  let profile: UserProfileData | null = null
-  let isSaved = false
-
-  if (userId) {
-    const [rawProfile, savedIds] = await Promise.all([
-      prisma.userProfile.findUnique({ where: { userId } }),
-      getUserSavedOpportunityIds(userId),
-    ])
-    if (rawProfile) profile = parseProfileFromDb(rawProfile)
-    isSaved = savedIds.includes(opportunity.id)
-  }
-
-  // Match scoring is disabled until the Phase 3 engine replaces the draft (spec 07).
-  void profile
-
-  const deadlineSoon = isDeadlineSoon(opportunity.closingDate)
-  const deadlinePassed = isDeadlinePassed(opportunity.closingDate)
-
-  const fundingLabel = FUNDING_TYPE_LABELS[opportunity.fundingType] || opportunity.fundingType
+  const userId = session?.user?.id
+  const [profile, savedIds] = userId ? await Promise.all([getProfile(userId), getUserSavedOpportunityIds(userId)]) : [null, []]
+  const tz = profile?.timeZone ?? undefined
+  const closed = o.status === 'EXPIRED' || (o.closingDate !== null && o.closingDate < new Date())
+  const funding = o.fundingType === 'UNKNOWN' ? null : FUNDING_TYPE_LABELS[o.fundingType]
 
   return (
     <div className="min-h-screen bg-surface-50">
       <div className="container-page py-8">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm text-surface-500 mb-6">
-          <Link href="/opportunities" className="hover:text-brand-600 flex items-center gap-1.5">
-            <ArrowLeft size={14} /> Opportunities
-          </Link>
-          <span>/</span>
-          <Link href={`/opportunities?category=${opportunity.category.slug}`} className="hover:text-brand-600">
-            {opportunity.category.name}
-          </Link>
-          <span>/</span>
-          <span className="text-surface-700 truncate max-w-xs">{opportunity.title}</span>
-        </div>
+        <nav className="flex items-center gap-2 text-sm text-surface-500 mb-6" aria-label="Breadcrumb">
+          <Link href="/opportunities" className="hover:text-brand-600 flex items-center gap-1.5"><ArrowLeft size={14} aria-hidden /> Opportunities</Link>
+          <span aria-hidden>/</span>
+          <Link href={`/opportunities?category=${o.category.slug}`} className="hover:text-brand-600">{o.category.name}</Link>
+        </nav>
 
         <div className="grid lg:grid-cols-3 gap-6">
-          {/* Main content */}
           <div className="lg:col-span-2 space-y-5">
-            {/* Header card */}
-            <div className="card p-6">
-              <div className="flex items-start gap-4 mb-4">
-                <div
-                  className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0"
-                  style={{ backgroundColor: opportunity.category.color + '15' }}
-                >
-                  {opportunity.category.icon}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <span className="text-xs text-surface-500">{opportunity.category.name}</span>
-                    {opportunity.verificationStatus === 'VERIFIED' && (
-                      <Badge variant="success" size="sm">
-                        <Shield size={10} /> Verified
-                      </Badge>
-                    )}
-                  </div>
-                  <h1 className="text-xl font-bold text-surface-900 leading-tight">
-                    {opportunity.title}
-                  </h1>
-                  <p className="text-surface-500 text-sm mt-0.5">
-                    by {opportunity.providerName}
-                    {opportunity.providerUrl && (
-                      <a href={opportunity.providerUrl} target="_blank" rel="noopener noreferrer" className="ml-1 text-brand-600 hover:text-brand-700">
-                        <ExternalLink size={11} className="inline" />
-                      </a>
-                    )}
-                  </p>
-                </div>
+            <header className="card p-6">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <span className="text-xs text-surface-500">{o.category.icon} {o.category.name}</span>
+                <VerificationBadge status={o.verificationStatus} />
+                <CycleBadge cycle={o.applicationCycle} />
               </div>
+              <h1 className="text-2xl font-bold text-surface-900 leading-tight">{o.title}</h1>
+              <p className="text-surface-500 text-sm mt-1">
+                {o.providerName}
+                {o.providerUrl && <> · <ExtLink href={o.providerUrl}>Provider website</ExtLink></>}
+              </p>
+              <p className="text-surface-700 mt-4">{o.shortDescription}</p>
+            </header>
 
-              {/* Quick badges */}
-              <div className="flex flex-wrap gap-2 mb-4">
-                <Badge variant={opportunity.isFullyFunded ? 'success' : 'neutral'}>
-                  {fundingLabel}
-                  {opportunity.fundingAmount && ` · ${formatCurrency(opportunity.fundingAmount, opportunity.fundingCurrency)}`}
-                </Badge>
-                {opportunity.isRemote && <Badge variant="neutral">🌐 Remote</Badge>}
-                {opportunity.minEducationLevel && (
-                  <Badge variant="neutral">
-                    <GraduationCap size={10} /> {EDUCATION_LEVEL_LABELS[opportunity.minEducationLevel] || opportunity.minEducationLevel}
-                  </Badge>
-                )}
-                {deadlineSoon && !deadlinePassed && (
-                  <Badge variant="warning">⏰ Closing soon</Badge>
-                )}
-                {deadlinePassed && (
-                  <Badge variant="danger">Deadline passed</Badge>
-                )}
+            {closed ? (
+              <div role="note" className="rounded-lg border border-surface-200 bg-surface-100 px-4 py-3 text-sm text-surface-700">
+                <strong>This deadline has passed.</strong> The listing is kept for reference.
               </div>
-
-              {/* Deadline */}
-              <div className="flex items-center gap-2 text-sm text-surface-600">
-                <Calendar size={14} className="flex-shrink-0" />
-                <span className={deadlinePassed ? 'text-danger-600' : deadlineSoon ? 'text-warning-600 font-medium' : ''}>
-                  {formatDeadline(opportunity.closingDate)}
-                </span>
-              </div>
-            </div>
-
-            {opportunity.verificationStatus !== 'VERIFIED' && (
+            ) : o.verificationStatus !== 'VERIFIED' && (
               <div role="note" className="rounded-lg border border-warning-100 bg-warning-50 px-4 py-3 text-sm text-surface-700">
-                <strong>Not yet verified.</strong> Globetunity has not checked this listing against the official source. Confirm the deadline, eligibility and funding on the official site before applying.
+                <strong>{o.verificationStatus === 'PENDING' ? 'Awaiting review.' : 'Not yet verified.'}</strong>{' '}
+                {verificationHelp(o.verificationStatus)}
               </div>
             )}
 
-            {/* Description */}
-            <div className="card p-6">
-              <h2 className="font-semibold text-surface-900 mb-3">About this Opportunity</h2>
-              <p className="text-surface-700 leading-relaxed mb-4">{opportunity.shortDescription}</p>
-              <div className="text-surface-700 leading-relaxed whitespace-pre-line text-sm">
-                {opportunity.fullDescription}
-              </div>
-            </div>
+            <section className="card p-6">
+              <h2 className="font-semibold text-surface-900 mb-3">About this opportunity</h2>
+              <div className="text-sm text-surface-700 leading-relaxed whitespace-pre-line">{o.fullDescription}</div>
+              {o.benefits && <p className="text-sm text-surface-700 mt-4"><strong>Benefits:</strong> {o.benefits}</p>}
+            </section>
 
-            {/* Benefits */}
-            {opportunity.benefits && (
-              <div className="card p-6">
-                <h2 className="font-semibold text-surface-900 mb-3">Benefits & Funding</h2>
-                <div className="bg-success-50 border border-success-100 rounded-lg p-4">
-                  <p className="text-sm text-success-800 leading-relaxed">{opportunity.benefits}</p>
-                </div>
-              </div>
-            )}
+            <section className="card p-6">
+              <h2 className="font-semibold text-surface-900 mb-2">Eligibility</h2>
+              <dl>
+                <Row label="Country of residence">{countries(o.eligibleCountries)}</Row>
+                <Row label="Citizenship">
+                  {o.eligibleCitizenship
+                    ? countries(o.eligibleCitizenship)
+                    : o.excludedCitizenship?.length ? 'Any, except the citizenships listed below' : 'No citizenship rule stated'}
+                </Row>
+                {o.countryMatch === 'ANY_LISTED' && <Row label="Country rule">Residence <em>or</em> citizenship in the list is enough</Row>}
+                {o.excludedCountries?.length ? <Row label="Residents not eligible">{countries(o.excludedCountries)}</Row> : null}
+                {o.excludedCitizenship?.length ? <Row label="Citizens not eligible">{countries(o.excludedCitizenship)}</Row> : null}
+                <Row label="Education">{education(o)}</Row>
+                <Row label="Academic field">{o.requiredFields?.length ? o.requiredFields.join(', ') : NOT_STATED}</Row>
+                <Row label="Age">{age(o)}</Row>
+                <Row label="Work experience">{o.minExperience != null ? `${o.minExperience}+ years` : NOT_STATED}</Row>
+                <Row label="Minimum grade">{o.gpaRequirement != null ? String(o.gpaRequirement) : NOT_STATED}</Row>
+                <Row label="Skills">{o.requiredSkills?.length ? o.requiredSkills.join(', ') : NOT_STATED}</Row>
+                {o.otherRequirements && <Row label="Other conditions">{o.otherRequirements}</Row>}
+              </dl>
+              {o.eligibilityNotes && <p className="mt-4 text-sm text-surface-700 bg-surface-50 rounded-lg p-3">{o.eligibilityNotes}</p>}
+            </section>
 
-            {/* Eligibility requirements */}
-            <div className="card p-6">
-              <h2 className="font-semibold text-surface-900 mb-4">Eligibility Requirements</h2>
-              <div className="grid sm:grid-cols-2 gap-4">
-                {opportunity.eligibleCountries && opportunity.eligibleCountries.length > 0 && (
-                  <div>
-                    <p className="text-xs font-medium text-surface-500 uppercase tracking-wide mb-2">Eligible Countries</p>
-                    {opportunity.eligibleCountries.includes('ALL') ? (
-                      <p className="text-sm text-success-700 font-medium">🌍 Open to all countries</p>
-                    ) : (
-                      <p className="text-sm text-surface-700">
-                        {opportunity.eligibleCountries.map(getCountryName).slice(0, 10).join(', ')}
-                        {opportunity.eligibleCountries.length > 10 && ` and ${opportunity.eligibleCountries.length - 10} more`}
-                      </p>
-                    )}
-                  </div>
-                )}
-                {opportunity.excludedCountries && opportunity.excludedCountries.length > 0 && (
-                  <div>
-                    <p className="text-xs font-medium text-surface-500 uppercase tracking-wide mb-2">Not Eligible</p>
-                    <p className="text-sm text-danger-600">
-                      {opportunity.excludedCountries.map(getCountryName).join(', ')}
-                    </p>
-                  </div>
-                )}
-                {opportunity.minEducationLevel && (
-                  <div>
-                    <p className="text-xs font-medium text-surface-500 uppercase tracking-wide mb-2">Education Required</p>
-                    <p className="text-sm text-surface-700">
-                      {EDUCATION_LEVEL_LABELS[opportunity.minEducationLevel] || opportunity.minEducationLevel}
-                      {opportunity.maxEducationLevel && opportunity.maxEducationLevel !== opportunity.minEducationLevel &&
-                        ` to ${EDUCATION_LEVEL_LABELS[opportunity.maxEducationLevel] || opportunity.maxEducationLevel}`}
-                    </p>
-                  </div>
-                )}
-                {(opportunity.minAge || opportunity.maxAge) && (
-                  <div>
-                    <p className="text-xs font-medium text-surface-500 uppercase tracking-wide mb-2">Age Requirement</p>
-                    <p className="text-sm text-surface-700">
-                      {opportunity.minAge && `${opportunity.minAge}+`}
-                      {opportunity.minAge && opportunity.maxAge && ' – '}
-                      {opportunity.maxAge && `up to ${opportunity.maxAge}`}
-                    </p>
-                  </div>
-                )}
-                {opportunity.minExperience && (
-                  <div>
-                    <p className="text-xs font-medium text-surface-500 uppercase tracking-wide mb-2">Experience</p>
-                    <p className="text-sm text-surface-700">{opportunity.minExperience}+ years</p>
-                  </div>
-                )}
-                {opportunity.gpaRequirement && (
-                  <div>
-                    <p className="text-xs font-medium text-surface-500 uppercase tracking-wide mb-2">GPA Requirement</p>
-                    <p className="text-sm text-surface-700">Minimum {opportunity.gpaRequirement}</p>
-                  </div>
-                )}
-                {opportunity.requiredFields && opportunity.requiredFields.length > 0 && (
-                  <div>
-                    <p className="text-xs font-medium text-surface-500 uppercase tracking-wide mb-2">Academic Fields</p>
-                    <p className="text-sm text-surface-700">{opportunity.requiredFields.join(', ')}</p>
-                  </div>
-                )}
-              </div>
-              {opportunity.otherRequirements && (
-                <div className="mt-4 pt-4 border-t border-surface-100">
-                  <p className="text-xs font-medium text-surface-500 uppercase tracking-wide mb-2">Other Requirements</p>
-                  <p className="text-sm text-surface-700">{opportunity.otherRequirements}</p>
-                </div>
-              )}
-            </div>
+            <section className="card p-6">
+              <h2 className="font-semibold text-surface-900 mb-2">Funding and application</h2>
+              <dl>
+                <Row label="Funding">{funding ?? NOT_STATED}{o.fundingAmount ? ` · ${formatCurrency(o.fundingAmount, o.fundingCurrency)}` : ''}</Row>
+                {o.fundingDetails && <Row label="Funding details">{o.fundingDetails}</Row>}
+                <Row label="Format">{[o.isRemote && 'Remote', o.isInPerson && 'In person'].filter(Boolean).join(' and ')}</Row>
+                <Row label="Opens">{o.openingDate ? <LocalDateTime iso={o.openingDate.toISOString()} timeZone={tz} /> : NOT_STATED}</Row>
+                <Row label="Closes">
+                  {o.closingDate ? (
+                    <>
+                      <LocalDateTime iso={o.closingDate.toISOString()} timeZone={tz} relative />
+                      {o.timeZone && (
+                        <span className="block text-xs text-surface-500 mt-0.5">
+                          Provider time: <LocalDateTime iso={o.closingDate.toISOString()} timeZone={o.timeZone} /> ({o.timeZone})
+                        </span>
+                      )}
+                    </>
+                  ) : NOT_STATED}
+                </Row>
+                <Row label="What to submit">{o.applicationRequirements ?? NOT_STATED}</Row>
+              </dl>
+            </section>
 
-            {/* Application requirements */}
-            {opportunity.applicationRequirements && (
-              <div className="card p-6">
-                <h2 className="font-semibold text-surface-900 mb-3">Application Requirements</h2>
-                <p className="text-sm text-surface-700 leading-relaxed">{opportunity.applicationRequirements}</p>
-              </div>
-            )}
-
+            <section className="card p-6">
+              <h2 className="font-semibold text-surface-900 mb-2 flex items-center gap-2"><FileSearch size={16} aria-hidden /> Where this information comes from</h2>
+              <dl>
+                <Row label="Source">{o.sourceUrl ? <ExtLink href={o.sourceUrl}>{o.sourceOrg ?? 'Official source'}</ExtLink> : NOT_STATED}</Row>
+                <Row label="Last checked">{o.sourceCheckedAt ? <LocalDateTime iso={o.sourceCheckedAt.toISOString()} withTime={false} timeZone="UTC" /> : 'Never'}</Row>
+                <Row label="Verified by admin">{o.lastVerifiedAt ? <LocalDateTime iso={o.lastVerifiedAt.toISOString()} withTime={false} /> : 'No'}</Row>
+              </dl>
+              {o.sourceNotes && <p className="mt-3 text-xs text-surface-600 leading-relaxed">{o.sourceNotes}</p>}
+            </section>
           </div>
 
-          {/* Sidebar */}
-          <div className="space-y-5">
-            {/* Apply CTA */}
-            <div className="card p-5">
-              <div className="mb-4">
-                <div className="flex items-center gap-2 text-sm text-surface-600 mb-1">
-                  <Clock size={14} />
-                  <span className={deadlinePassed ? 'text-danger-600 font-medium' : deadlineSoon ? 'text-warning-600 font-medium' : ''}>
-                    {opportunity.closingDate ? formatDate(opportunity.closingDate) : 'Open — check official site'}
-                  </span>
-                </div>
-                {opportunity.openingDate && (
-                  <p className="text-xs text-surface-400">Opens: {formatDate(opportunity.openingDate)}</p>
-                )}
-              </div>
-
-              <a
-                href={opportunity.applicationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-primary w-full justify-center mb-3"
-              >
-                Apply Now <ExternalLink size={14} />
+          <aside className="space-y-5">
+            <div className="card p-5 space-y-3">
+              <a href={o.applicationUrl} target="_blank" rel="noopener noreferrer" className={buttonClass({}, 'w-full')}>
+                Go to official application <ExternalLink size={14} aria-hidden />
               </a>
-
-              {session && <SaveButton opportunityId={opportunity.id} initialSaved={isSaved} />}
-
-              {!session && (
-                <Link href="/auth/register" className="btn-secondary w-full justify-center text-sm block text-center">
-                  Save for later
-                </Link>
-              )}
-
-              {opportunity.officialUrl && (
-                <a
-                  href={opportunity.officialUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-1.5 text-xs text-surface-500 hover:text-brand-600 mt-3"
-                >
-                  <Globe size={12} /> Official programme website
+              {o.officialUrl && o.officialUrl !== o.applicationUrl && (
+                <a href={o.officialUrl} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1.5 text-xs text-surface-500 hover:text-brand-600">
+                  <Globe size={12} aria-hidden /> Official programme page
                 </a>
               )}
+              {session ? (
+                <SaveButton opportunityId={o.id} initialSaved={savedIds.includes(o.id)} />
+              ) : (
+                <Link href="/auth/register" className={buttonClass({ variant: 'secondary' }, 'w-full')}>Save for later</Link>
+              )}
             </div>
 
-            {/* Match Score: arrives with the Phase 3 engine */}
-            {!session ? (
-              <div className="card p-5">
-                <h3 className="font-semibold text-surface-900 mb-2">Check your eligibility</h3>
-                <p className="text-sm text-surface-600 mb-4">Create a free profile. Personal match scores are being rebuilt and will appear here.</p>
-                <Link href="/auth/register" className="btn-primary w-full justify-center text-sm">Create profile</Link>
-              </div>
-            ) : (
-              <div className="card p-5">
-                <h3 className="font-semibold text-surface-900 mb-2">Your match</h3>
-                <p className="text-sm text-surface-600">Personal match scores are being rebuilt and are not shown yet. Compare the eligibility section with your <Link href="/profile" className="text-brand-600 hover:underline">profile</Link> for now.</p>
-              </div>
-            )}
-
-            {/* Key Details */}
             <div className="card p-5">
-              <h3 className="text-sm font-semibold text-surface-900 mb-4">Key Details</h3>
-              <dl className="space-y-3 text-sm">
-                <div>
-                  <dt className="text-xs text-surface-500 uppercase tracking-wide">Provider</dt>
-                  <dd className="text-surface-800 font-medium mt-0.5">{opportunity.providerName}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-surface-500 uppercase tracking-wide">Category</dt>
-                  <dd className="text-surface-800 mt-0.5">{opportunity.category.name}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-surface-500 uppercase tracking-wide">Funding</dt>
-                  <dd className="text-surface-800 mt-0.5">{fundingLabel}</dd>
-                </div>
-                {opportunity.timeZone && opportunity.timeZone !== 'UTC' && (
-                  <div>
-                    <dt className="text-xs text-surface-500 uppercase tracking-wide">Time Zone</dt>
-                    <dd className="text-surface-800 mt-0.5">{opportunity.timeZone}</dd>
-                  </div>
-                )}
-                <div>
-                  <dt className="text-xs text-surface-500 uppercase tracking-wide">Verification</dt>
-                  <dd className="mt-0.5">
-                    <Badge
-                      variant={opportunity.verificationStatus === 'VERIFIED' ? 'success' : 'warning'}
-                      size="sm"
-                    >
-                      {opportunity.verificationStatus}
-                    </Badge>
-                    {opportunity.lastVerifiedAt && (
-                      <span className="text-xs text-surface-400 ml-1.5">
-                        {formatDate(opportunity.lastVerifiedAt)}
-                      </span>
-                    )}
-                  </dd>
-                </div>
-              </dl>
+              <h2 className="font-semibold text-surface-900 mb-2">Your match</h2>
+              <p className="text-sm text-surface-600">
+                Personal match scores arrive in the next release. For now, compare the eligibility section with your{' '}
+                {session ? <Link href="/profile" className="text-brand-600 hover:underline">profile</Link> : <Link href="/auth/register" className="text-brand-600 hover:underline">profile</Link>}.
+              </p>
             </div>
-          </div>
+
+            <div className="card p-5 text-sm space-y-2">
+              <Badge variant="neutral" size="sm">{o.category.name}</Badge>
+              <p className="text-surface-600">Provider: <span className="text-surface-800">{o.providerName}</span></p>
+            </div>
+          </aside>
         </div>
       </div>
     </div>

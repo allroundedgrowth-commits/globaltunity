@@ -8,3 +8,10 @@
 - Pagination: server-side, page size 24, stable ordering with id tiebreak.
 - Detail page: `getOpportunityBySlug` must not write on read. Move view counting to a separate server action or route called after render.
 - Anonymous visitors see eligibility facts only; the match panel prompts sign-up.
+
+## Decisions made during Phase 2
+- Country filters use `lib/eligibility/country.ts`, the same code the matching engine will use.
+- A residence-only search keeps listings whose only open question is a citizenship exclusion (`EXCLUSION_UNCHECKED`). The filter answers the question asked; the matching engine stays strict.
+- A listing with no stated academic field matches any field filter.
+- Until Phase 3, "relevance" means: open or rolling rounds first, then PENDING before UNVERIFIED, then soonest deadline, then newest.
+- Deadlines render in the browser's time zone and locale through `LocalDateTime`; the provider's own zone is shown alongside. First render is fixed (en-GB, UTC) to avoid a hydration bug found by the e2e test.

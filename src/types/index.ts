@@ -72,6 +72,24 @@ export type VerificationStatus =
   | 'EXPIRED'
   | 'ARCHIVED'
 
+// Application round status for recurring programmes
+export type ApplicationCycle = 'OPEN' | 'CLOSED' | 'ROLLING' | 'UNKNOWN'
+
+export const APPLICATION_CYCLE_LABELS: Record<ApplicationCycle, string> = {
+  OPEN: 'Applications open',
+  CLOSED: 'Closed for this round',
+  ROLLING: 'Rolling applications',
+  UNKNOWN: 'Round status not confirmed',
+}
+
+export const VERIFICATION_LABELS: Record<VerificationStatus, string> = {
+  VERIFIED: 'Verified',
+  PENDING: 'Checked, awaiting review',
+  UNVERIFIED: 'Not verified',
+  EXPIRED: 'Expired',
+  ARCHIVED: 'Archived',
+}
+
 // Opportunity Status
 export type OpportunityStatus = 'DRAFT' | 'ACTIVE' | 'EXPIRED' | 'ARCHIVED'
 
@@ -180,6 +198,8 @@ export interface OpportunityWithCategory {
   eligibleCountries: string[] | null
   eligibleCitizenship: string[] | null
   excludedCountries: string[] | null
+  excludedCitizenship: string[] | null
+  countryMatch: 'ALL_LISTED' | 'ANY_LISTED'
   minEducationLevel: EducationLevel | null
   maxEducationLevel: EducationLevel | null
   requiredFields: string[] | null
@@ -195,8 +215,15 @@ export interface OpportunityWithCategory {
   openingDate: Date | null
   closingDate: Date | null
   timeZone: string | null
+  applicationCycle: ApplicationCycle
+  eligibilityNotes: string | null
   verificationStatus: VerificationStatus
   lastVerifiedAt: Date | null
+  sourceUrl: string | null
+  sourceOrg: string | null
+  sourceCheckedAt: Date | null
+  sourceNotes: string | null
+  isInPerson: boolean
   status: OpportunityStatus
   isFullyFunded: boolean
   isRemote: boolean
@@ -270,26 +297,6 @@ export interface ApplicationWithOpportunity {
   notes: string | null
   checklist: ChecklistItem[]
   opportunity: OpportunityWithCategory
-}
-
-// ─── Search & Filter ───────────────────────────────────────────────────────────
-
-export interface OpportunityFilters {
-  q?: string
-  category?: string
-  country?: string
-  citizenship?: string
-  educationLevel?: EducationLevel
-  field?: string
-  fundingType?: FundingType
-  isFullyFunded?: boolean
-  isRemote?: boolean
-  minAge?: number
-  maxAge?: number
-  closingAfter?: string
-  sort?: 'relevance' | 'deadline' | 'newest'
-  page?: number
-  limit?: number
 }
 
 // ─── Dashboard Stats ───────────────────────────────────────────────────────────

@@ -1,95 +1,72 @@
 // Opportunity data access layer
 
+import type { Prisma } from '@prisma/client'
 import prisma from './client'
-import type { OpportunityFilters, OpportunityWithCategory } from '@/types'
+import type { OpportunityWithCategory } from '@/types'
 
-// Parse JSON fields stored as strings in SQLite
-function parseOpportunity(opp: any): OpportunityWithCategory {
-  return {
-    ...opp,
-    eligibleCountries: opp.eligibleCountries ? JSON.parse(opp.eligibleCountries) : null,
-    eligibleCitizenship: opp.eligibleCitizenship ? JSON.parse(opp.eligibleCitizenship) : null,
-    excludedCountries: opp.excludedCountries ? JSON.parse(opp.excludedCountries) : null,
-    requiredFields: opp.requiredFields ? JSON.parse(opp.requiredFields) : null,
-    requiredSkills: opp.requiredSkills ? JSON.parse(opp.requiredSkills) : null,
+// Parse JSON list columns stored as strings in SQLite. Kept in lib/db only.
+const list = (raw: string | null): string[] | null => {
+  if (!raw) return null
+  try {
+    const v = JSON.parse(raw)
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : null
+  } catch {
+    return null
   }
 }
 
-export async function getOpportunities(filters: OpportunityFilters = {}) {
-  const {
-    q,
-    category,
-    educationLevel,
-    fundingType,
-    isFullyFunded,
-    isRemote,
-    sort = 'newest',
-    page = 1,
-    limit = 20,
-  } = filters
+type Row = Prisma.OpportunityGetPayload<{ include: { category: true } }>
 
-  const skip = (page - 1) * limit
-
-  const where: any = {
-    status: 'ACTIVE',
-  }
-
-  if (q) {
-    where.OR = [
-      { title: { contains: q } },
-      { shortDescription: { contains: q } },
-      { providerName: { contains: q } },
-      { fullDescription: { contains: q } },
-    ]
-  }
-
-  if (category) {
-    where.category = { slug: category }
-  }
-
-  if (educationLevel) {
-    where.minEducationLevel = educationLevel
-  }
-
-  if (fundingType) {
-    where.fundingType = fundingType
-  }
-
-  if (isFullyFunded) {
-    where.isFullyFunded = true
-  }
-
-  if (isRemote) {
-    where.isRemote = true
-  }
-
-  const orderBy: any =
-    sort === 'deadline'
-      ? { closingDate: 'asc' }
-      : sort === 'newest'
-      ? { createdAt: 'desc' }
-      : { viewCount: 'desc' }
-
-  const [items, total] = await Promise.all([
-    prisma.opportunity.findMany({
-      where,
-      include: {
-        category: true,
-      },
-      orderBy,
-      skip,
-      take: limit,
-    }),
-    prisma.opportunity.count({ where }),
-  ])
-
+export function parseOpportunity(opp: Row): OpportunityWithCategory {
   return {
-    items: items.map(parseOpportunity),
-    total,
-    page,
-    limit,
-    totalPages: Math.ceil(total / limit),
+    ...opp,
+    fundingType: opp.fundingType as OpportunityWithCategory['fundingType'],
+    minEducationLevel: opp.minEducationLevel as OpportunityWithCategory['minEducationLevel'],
+    maxEducationLevel: opp.maxEducationLevel as OpportunityWithCategory['maxEducationLevel'],
+    verificationStatus: opp.verificationStatus as OpportunityWithCategory['verificationStatus'],
+    status: opp.status as OpportunityWithCategory['status'],
+    applicationCycle: opp.applicationCycle as OpportunityWithCategory['applicationCycle'],
+    countryMatch: opp.countryMatch as OpportunityWithCategory['countryMatch'],
+    eligibleCountries: list(opp.eligibleCountries),
+    eligibleCitizenship: list(opp.eligibleCitizenship),
+    excludedCountries: list(opp.excludedCountries),
+    excludedCitizenship: list(opp.excludedCitizenship),
+    requiredFields: list(opp.requiredFields),
+    requiredSkills: list(opp.requiredSkills),
   }
+}
+
+/** Active and not past its closing date. Applied in every public query so an
+ * unrun expiry job can never surface expired records. */
+export const visibleWhere = (now = new Date()): Prisma.OpportunityWhereInput => ({
+  status: 'ACTIVE',
+  OR: [{ closingDate: null }, { closingDate: { gte: now } }],
+})
+
+/** Candidate rows for search: SQL handles scalar filters, lib/services handles list filters. */
+export async function findSearchCandidates(where: Prisma.OpportunityWhereInput, now = new Date()) {
+  const rows = await prisma.opportunity.findMany({
+    where: { AND: [visibleWhere(now), where] },
+    include: { category: true },
+  })
+  return rows.map(parseOpportunity)
+}
+
+/** Sets EXPIRED on records whose closing date has passed. Returns the ids changed. */
+export async function markExpired(now = new Date()) {
+  const due = await prisma.opportunity.findMany({
+    where: { status: 'ACTIVE', closingDate: { lt: now } },
+    select: { id: true },
+  })
+  if (!due.length) return []
+  const ids = due.map((d) => d.id)
+  await prisma.$transaction([
+    prisma.opportunity.updateMany({ where: { id: { in: ids } }, data: { status: 'EXPIRED', verificationStatus: 'EXPIRED' } }),
+    prisma.auditLog.createMany({
+      data: ids.map((entityId) => ({ action: 'EXPIRE', entity: 'Opportunity', entityId, diff: JSON.stringify({ at: now.toISOString() }) })),
+    }),
+  ])
+  return ids
 }
 
 export async function getOpportunityBySlug(slug: string): Promise<OpportunityWithCategory | null> {
@@ -101,18 +78,9 @@ export async function getOpportunityBySlug(slug: string): Promise<OpportunityWit
   return parseOpportunity(opp)
 }
 
-export async function getOpportunityById(id: string): Promise<OpportunityWithCategory | null> {
-  const opp = await prisma.opportunity.findUnique({
-    where: { id },
-    include: { category: true },
-  })
-  if (!opp) return null
-  return parseOpportunity(opp)
-}
-
 export async function getFeaturedOpportunities(limit = 6): Promise<OpportunityWithCategory[]> {
   const opps = await prisma.opportunity.findMany({
-    where: { status: 'ACTIVE', isFeatured: true },
+    where: { AND: [visibleWhere(), { isFeatured: true }] },
     include: { category: true },
     orderBy: { createdAt: 'desc' },
     take: limit,
@@ -128,26 +96,6 @@ export async function getCategories() {
       _count: { select: { opportunities: true } },
     },
   })
-}
-
-export async function getOpportunitiesForUser(userId: string, limit = 10): Promise<OpportunityWithCategory[]> {
-  // Get recently active opportunities not yet viewed
-  const viewed = await prisma.recentlyViewedOpportunity.findMany({
-    where: { userId },
-    select: { opportunityId: true },
-  })
-  const viewedIds = viewed.map((v: any) => v.opportunityId)
-
-  const opps = await prisma.opportunity.findMany({
-    where: {
-      status: 'ACTIVE',
-      id: { notIn: viewedIds.length > 0 ? viewedIds : ['__none__'] },
-    },
-    include: { category: true },
-    orderBy: { createdAt: 'desc' },
-    take: limit,
-  })
-  return opps.map(parseOpportunity)
 }
 
 export async function getUserSavedOpportunityIds(userId: string): Promise<string[]> {
