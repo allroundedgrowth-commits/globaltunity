@@ -166,7 +166,7 @@ Open:
 - Push to GitHub and run CI (blocked: the GitHub account is not connected to this Kiro session).
 - Choose a host and deploy (docs/DEPLOYMENT.md).
 - Before public launch: configure an email provider (docs/DEPLOYMENT.md).
-- Verify the 15 seed records as an admin, and add more records.
+- Verify the seed records as an admin (26 since the December listings pass: 21 PENDING, 5 UNVERIFIED), and add more records.
 
 ## 10. Phase 7: launch readiness (spec 13)
 

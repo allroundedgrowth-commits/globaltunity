@@ -17,7 +17,7 @@
 
 ## Data policy
 
-The 15 seed programmes are real and were checked against their official pages on 2026-12-02. None is marked verified, because only an administrator can do that. 10 are awaiting review with a cited source; 5 are not verified because no official page could be read or their eligibility rules were not checked. Deadlines and amounts appear only where an official page stated them. See [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md).
+The 26 seed programmes are real and were checked against their official pages on 2026-12-02. They cover scholarships, fellowships, graduate programmes, internships, research grants, competitions, a hackathon and more, across every region. None is marked verified, because only an administrator can do that. 21 are awaiting review with a cited source; 5 are not verified because no official page could be read or their eligibility rules were not checked. Deadlines and amounts appear only where an official page stated them. See [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md).
 
 ## Run locally
 

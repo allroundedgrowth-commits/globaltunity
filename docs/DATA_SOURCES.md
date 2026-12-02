@@ -19,6 +19,10 @@ Every opportunity enters through `OpportunitySource` (`src/lib/ingest/types.ts`)
 | Admin form | `/admin/opportunities/new` | In use |
 | Bulk paste or tests | `ArraySource` | In use in tests |
 
+## Records today
+
+`data/opportunities/curated.json` holds 26 programmes, all checked against official pages on 2026-12-02: 21 `PENDING` with a cited source, 5 `UNVERIFIED`. None is `VERIFIED`. Five records carry a closing date (Gates Cambridge, Obama Foundation Leaders: Africa, Swedish Institute, Joint Japan/World Bank, Manaaki New Zealand); the rest leave dates empty because the official page did not state them for the next cycle. Each record's `sourceNotes` says what the page did not state.
+
 ## Adding a source
 
 Implement `OpportunitySource` with a `name` and an async iterator of raw records, then pass it to `importOpportunities`. Raw records must match `opportunityInputSchema`.
