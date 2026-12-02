@@ -78,3 +78,4 @@ This file records actual usage for the Kiroween submission. Entries are added on
 - Wrote the Kiroween submission draft and demo script. While checking the draft against the code, found that the tracker page promised "deadline reminders", but reminders are on screen only. Fixed the page text.
 - Owner chose US dollars for amounts. Listings keep the amount the official page states and add an approximate dollar figure from the ECB daily reference rates, with the rate date on the listing page. Currencies the ECB does not publish show the stated amount only.
 - Owner chose the MIT licence and the Frankenstein category.
+- First Vercel deploy failed: the project had DATABASE_URL but not DATABASE_URL_UNPOOLED, which the PostgreSQL schema requires. The build now works out the direct URL (POSTGRES_URL_NON_POOLING, or DATABASE_URL without Neon's -pooler suffix). Rehearsed the full build against PostgreSQL with only DATABASE_URL set.

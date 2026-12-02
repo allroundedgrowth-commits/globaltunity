@@ -22,7 +22,7 @@ Later optimisation, not required: convert list columns to `String[]` with GIN in
 | Variable | Required | Notes |
 |---|---|---|
 | `DATABASE_URL` | yes | `postgresql://…` in production (pooled URL on Neon) |
-| `DATABASE_URL_UNPOOLED` | with PostgreSQL | direct connection, used for schema changes |
+| `DATABASE_URL_UNPOOLED` | optional | Direct connection, used for migrations. If unset, the Vercel build uses `POSTGRES_URL_NON_POOLING`, then `DATABASE_URL` with Neon's `-pooler` host suffix removed (`scripts/db-direct-url.sh`). The build log says which it used. |
 | `CRON_SECRET` | on Vercel | protects the daily `/api/cron/expire` job |
 | `AUTH_SECRET` | yes | 32+ characters: `openssl rand -base64 32` |
 | `NEXT_PUBLIC_APP_URL` | yes | `https://` in production |
