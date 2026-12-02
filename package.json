@@ -19,7 +19,8 @@
     "import": "tsx scripts/import.ts",
     "expire": "tsx scripts/expire.ts",
     "db:postgres-schema": "tsx scripts/postgres-schema.ts",
-    "vercel-build": "npm run db:postgres-schema && prisma generate --schema prisma/postgres/schema.prisma && prisma db push --schema prisma/postgres/schema.prisma --skip-generate && NODE_ENV=production tsx prisma/seed.ts && next build"
+    "db:migrate:deploy": "prisma migrate deploy --schema prisma/postgres/schema.prisma",
+    "vercel-build": "npm run db:postgres-schema && prisma generate --schema prisma/postgres/schema.prisma && prisma migrate deploy --schema prisma/postgres/schema.prisma && NODE_ENV=production tsx prisma/seed.ts && next build"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
