@@ -39,7 +39,7 @@ The app validates these at first use and stops with a list of what is wrong.
 
 The repo is set up for Vercel: `npm run vercel-build` (which Vercel runs automatically) creates or updates the database tables, loads the listings from `data/opportunities/curated.json`, creates the admin account if it does not exist, and builds the app. `vercel.json` schedules the daily expiry job. Rehearsed on 2026-12-02 against PostgreSQL with Vercel's variables set: first and repeat deploys both worked, no development accounts were created, and no listing was marked verified.
 
-1. **Import the project.** In Vercel: Add New → Project → import `allroundedgrowth-commits/globaltunity`. Production branch: `phase-1-foundation` (the repo default). Framework: Next.js. Leave the build command empty so `vercel-build` is used.
+1. **Import the project.** In Vercel: Add New → Project → import `allroundedgrowth-commits/globaltunity`. Production branch: `main`. Framework: Next.js. Leave the build command empty so `vercel-build` is used.
 2. **Add a database.** Project → Storage → Create → Neon (Postgres). Connect it to the project for all environments. This sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
 3. **Add environment variables** (Project → Settings → Environment Variables, Production):
 
