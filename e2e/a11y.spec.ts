@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { PrismaClient } from '@prisma/client'
+import { signInAsDevAdmin } from './helpers'
 
 const prisma = new PrismaClient()
 test.afterAll(async () => {
@@ -41,18 +42,14 @@ test('signed-in pages have no WCAG A/AA violations', async ({ page }) => {
   await page.goto('/opportunities/gates-cambridge-scholarship')
   await page.getByRole('button', { name: 'Track my application' }).click()
   await page.waitForURL(/\/applications\/[a-z0-9]+$/)
-  for (const path of [page.url(), '/dashboard', '/applications', '/saved', '/profile', '/submit', '/opportunities/gates-cambridge-scholarship']) {
+  for (const path of [page.url(), '/dashboard', '/applications', '/saved', '/profile', '/submit', '/account/security', '/opportunities/gates-cambridge-scholarship']) {
     await page.goto(path)
     await check(page)
   }
 })
 
 test('admin pages have no WCAG A/AA violations', async ({ page }) => {
-  await page.goto('/auth/login')
-  await page.getByLabel('Email').fill('admin@globetunity.local')
-  await page.getByLabel('Password').fill('dev-admin-password')
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await page.waitForURL('**/dashboard')
+  await signInAsDevAdmin(page)
   const opp = await prisma.opportunity.findFirstOrThrow({ where: { slug: 'gates-cambridge-scholarship' } })
   for (const path of ['/admin', '/admin/opportunities', `/admin/opportunities/${opp.id}`, '/admin/opportunities/new', '/admin/reports', '/admin/categories', '/admin/users', '/admin/duplicates', '/admin/submissions']) {
     await page.goto(path)

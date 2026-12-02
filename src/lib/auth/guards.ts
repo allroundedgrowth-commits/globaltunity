@@ -10,14 +10,18 @@ export async function requireUser() {
 }
 
 /**
- * Re-reads the role from the database so a demotion applies immediately,
- * not only when the JWT expires.
+ * Re-reads the role from the database so a demotion applies immediately, not only
+ * when the JWT expires. Admin roles also need two-factor sign-in turned on and a
+ * session created with it (spec 13 R3.7).
  */
 export async function requireRole(...allowed: UserRole[]) {
   const user = await requireUser()
-  const row = await prisma.user.findUnique({ where: { id: user.id }, select: { role: true } })
+  const row = await prisma.user.findUnique({ where: { id: user.id }, select: { role: true, totpEnabledAt: true } })
   if (!row || !allowed.includes(row.role as UserRole)) {
     throw new AppError('FORBIDDEN', 'Not allowed')
+  }
+  if ((row.role === 'ADMIN' || row.role === 'SUPER_ADMIN') && (!row.totpEnabledAt || user.mfa !== true)) {
+    throw new AppError('FORBIDDEN', 'Two-factor sign-in is required for admin work')
   }
   return { ...user, role: row.role as UserRole }
 }

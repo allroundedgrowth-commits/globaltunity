@@ -55,7 +55,7 @@ export async function reportInaccuracyAction(opportunityId: string, raw: unknown
   const user = await requireUser()
   const parsed = reportSchema.safeParse(raw)
   if (!id.safeParse(opportunityId).success || !parsed.success) return { ok: false, error: parsed.success ? 'Invalid listing' : parsed.error.issues[0].message }
-  if (!rateLimit(`report:${user.id}`, 10, 24 * 60 * 60 * 1000).ok) return { ok: false, error: 'You have sent many reports today. Try again tomorrow.' }
+  if (!(await rateLimit(`report:${user.id}`, 10, 24 * 60 * 60 * 1000)).ok) return { ok: false, error: 'You have sent many reports today. Try again tomorrow.' }
   const exists = await prisma.opportunity.findUnique({ where: { id: opportunityId }, select: { id: true } })
   if (!exists) return { ok: false, error: 'Listing not found' }
   await prisma.opportunityReport.create({ data: { opportunityId, userId: user.id, ...parsed.data } })

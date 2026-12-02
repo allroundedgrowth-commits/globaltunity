@@ -8,6 +8,7 @@
 - **Qualify.** A deterministic engine compares each listing's stated rules with your profile and returns a 0–100 score and a label (Strong Match, Eligible, Potential Match, Eligibility Unknown, Not Eligible). Each result lists why you match, what needs confirming and why you may not qualify. A failed required rule always means Not Eligible, and missing data is never treated as a pass.
 - **Ask.** An assistant answers questions about a listing from the stored record and your eligibility result, keeping facts from the listing apart from AI suggestions. Without an API key it answers from the stored data alone.
 - **Apply.** Track applications with a checklist built from the listing's stated requirements, your own deadlines, notes, statuses and the Radar dashboard. Every number on the dashboard is counted from your data.
+- **Secure.** Two-factor sign-in with an authenticator app and recovery codes; required for admins.
 - **Administer.**
   - Add and edit listings, and verify them against the official source (with an audit trail).
   - Review user reports and submissions.
@@ -54,5 +55,4 @@ Next.js 15 (App Router), React 19, TypeScript, Prisma (SQLite for development, P
 ## Not done yet
 
 - Not deployed, and CI has not run, because the repository has not been pushed.
-- There is no email provider, so password-reset links are only logged in development.
-- Before a public launch, add a shared rate-limit store and two-factor sign-in for admins.
+- No email provider is configured: set `RESEND_API_KEY` and `EMAIL_FROM` before launch. In development, emails go to the `email_outbox` table.

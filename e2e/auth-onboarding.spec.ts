@@ -15,6 +15,7 @@ async function register(page: Page, email: string) {
 }
 
 test.afterAll(async () => {
+  await prisma.emailOutbox.deleteMany({ where: { to: { startsWith: 'e2e-' } } })
   await prisma.user.deleteMany({ where: { email: { startsWith: 'e2e-' } } })
   await prisma.$disconnect()
 })
@@ -139,21 +140,20 @@ test('password reset: token works once and old password stops working', async ({
   await page.getByRole('button', { name: 'Send reset link' }).click()
   await expect(page.getByText(/If an account exists/)).toBeVisible()
 
-  // Tokens are stored hashed, so plant a known one for the test.
-  const { createHash } = await import('node:crypto')
-  const token = 'e2e-known-token-' + 'x'.repeat(30)
-  const user = await prisma.user.findUniqueOrThrow({ where: { email } })
-  await prisma.passwordResetToken.create({
-    data: { userId: user.id, tokenHash: createHash('sha256').update(token).digest('hex'), expiresAt: new Date(Date.now() + 600_000) },
-  })
+  // The reset email lands in the development outbox; follow the link it contains.
+  const mail = await prisma.emailOutbox.findFirstOrThrow({ where: { to: email }, orderBy: { createdAt: 'desc' } })
+  expect(mail.subject).toBe('Reset your Globetunity password')
+  const link = mail.text.match(/https?:\/\/\S+\/auth\/reset-password\?token=\S+/)![0]
+  const path = new URL(link).pathname + new URL(link).search
+  expect(await prisma.emailOutbox.count({ where: { to: 'nobody-here@example.com' } })).toBe(0)
 
-  await page.goto(`/auth/reset-password?token=${token}`)
+  await page.goto(path)
   await page.getByLabel('New password').fill('brand-new-pass-1')
   await page.getByRole('button', { name: 'Update password' }).click()
   await expect(page.getByText('Password updated')).toBeVisible()
 
   // Reuse fails.
-  await page.goto(`/auth/reset-password?token=${token}`)
+  await page.goto(path)
   await page.getByLabel('New password').fill('another-pass-22')
   await page.getByRole('button', { name: 'Update password' }).click()
   await expect(page.getByText('invalid or has expired')).toBeVisible()

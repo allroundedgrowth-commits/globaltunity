@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   const session = await auth()
   if (!session?.user?.id) return NextResponse.json({ error: 'Sign in to use the assistant' }, { status: 401 })
 
-  if (!rateLimit(`assistant:${session.user.id}`, 20, 60 * 60 * 1000).ok) {
+  if (!(await rateLimit(`assistant:${session.user.id}`, 20, 60 * 60 * 1000)).ok) {
     return NextResponse.json({ error: 'You have reached the hourly question limit. Try again later.' }, { status: 429 })
   }
 

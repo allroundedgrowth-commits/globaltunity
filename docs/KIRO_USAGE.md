@@ -43,3 +43,14 @@ This file records actual usage for the Kiroween submission. Entries are added on
   - Ran the PostgreSQL migration against a real local PostgreSQL 19 server.
 - Final state: 131 Vitest tests (unit, property, integration) and 33 Playwright tests pass on a production build; typecheck and lint are clean.
 - Not done: the hooks in `.kiro/hooks` have still not run inside a live Kiro IDE session, and CI has not run because the repository is not pushed.
+
+## 2026-12-02 (Phase 7)
+- Wrote spec 13 (launch readiness) from the "known limits" in the security review, then implemented it on a separate branch with a pull request so CI runs for the first time.
+- Database rate limiter: an integration test fired 25 concurrent requests at a limit of 5 and confirmed exactly 5 got through.
+- Email: `Mailer` interface with Resend and a development outbox. The reset e2e test now follows the real emailed link instead of planting a token. That test exposed that the e2e server, a production build, refused the outbox; added a localhost-only opt-in.
+- Two-factor sign-in:
+  - The TOTP code matches all six RFC 6238 reference vectors.
+  - Replay protection is tested with 8 concurrent sign-ins using one code (exactly one succeeds).
+  - Admins without it are sent to enrol.
+  - Lint caught a function named `use…` being treated as a React hook; renamed.
+- Tests: 160 Vitest, 35 Playwright, all passing; 0 accessibility violations; 0 production audit findings.

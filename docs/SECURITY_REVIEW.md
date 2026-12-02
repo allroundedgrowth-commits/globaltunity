@@ -23,13 +23,20 @@ Date: 2026-12-02. Scope: the whole application at the Phase 6 commit. Method: th
 | 15 | Security headers | e2e checks CSP (`frame-ancestors 'none'`, same-origin only), `nosniff`, `X-Frame-Options: DENY`, no `X-Powered-By`, and that pages still hydrate under the CSP. HSTS is set in production. | Pass |
 | 16 | Dependency vulnerabilities | `npm audit --omit=dev` | 0 after upgrading Zod to v4, OpenAI SDK to v7, and overriding PostCSS to 8.5.34 (Next 15 pins an older 8.x). |
 | 17 | Outbound links | All external links use `target="_blank" rel="noopener noreferrer"`; stored URLs must be `https://` | Pass |
+| 19 | Two-factor sign-in (Phase 7) | RFC 6238 test vectors; replay, ±1-step window and malformed-input tests; 8 concurrent sign-ins with one code: exactly 1 succeeds; recovery codes single use; secrets sealed with AES-256-GCM; e2e: unenrolled admin is sent to enrol, password alone refused, wrong code refused | Pass |
+| 20 | Admin access needs a second factor | Integration: admin session without the factor, and admin with the claim but 2FA turned off in the database, both rejected. Middleware, admin layout and every admin service check it. | Pass |
+| 21 | Shared rate limiting (Phase 7) | Integration test on the database limiter: 25 concurrent requests against a limit of 5 let exactly 5 through; windows reset; ended windows pruned | Pass |
+| 22 | Reset email | e2e follows the real link from the email outbox; reply is identical for unknown emails and no mail is written for them; provider errors never echo the message body | Pass |
 | 18 | Logging | Logger redacts password, token, secret, cookie, authorization, API key, email and date of birth keys; unit test | Pass |
 
 ## Known limits (accepted for the MVP, tracked)
 
-- **Rate limiter is in memory.** Counts reset on restart and are per instance. Replace with Redis or similar before running more than one instance.
-- **Without `TRUST_PROXY`, rate limits are site-wide per scope.** Registration then uses a larger site-wide limit. Login, reset and deletion limits are keyed by email or user, so per-account protection still holds.
+Closed in Phase 7: the in-memory rate limiter (now in the database), the missing email path (now a `Mailer` with Resend and a dev outbox), and admin 2FA (now required).
+
+- **Rate limits without `TRUST_PROXY` are site-wide per scope.** Registration then uses a larger site-wide limit. Login, reset and deletion limits are keyed by email or user, so per-account protection still holds.
+- **Rate limiting adds database writes** to sign-in, reset and assistant requests. Fine at MVP traffic; move to Redis behind the same function if it becomes a bottleneck.
 - **CSP allows `'unsafe-inline'` scripts**, which Next.js hydration needs without a nonce setup. Moving to nonces is a follow-up.
-- **No email provider.** Password reset links are only logged in development; in production the request is accepted and a warning is logged. Configure email before launch.
-- **No account lockout or 2FA for admins.** Recommended before public launch.
+- **No email provider is configured yet.** In production without `RESEND_API_KEY`/`EMAIL_FROM`, reset requests get the normal reply but no email is sent, and a warning is logged.
+- **Rotating `AUTH_SECRET` invalidates stored TOTP secrets** (they are sealed with a key derived from it); users would need to re-enrol.
+- **No lockout beyond rate limits**: 8 sign-in attempts per account per 15 minutes, which also bounds guessing of 6-digit codes.
 - **`next lint` is deprecated in Next 16.** Lint config will need migrating to the ESLint CLI on upgrade.

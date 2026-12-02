@@ -9,10 +9,11 @@ import type { PrismaClient } from '@prisma/client'
 const DB = `file:./svc-test-${process.pid}.db`
 process.env.DATABASE_URL = DB
 
-const session: { user: { id: string; role: string } | null } = { user: null }
+const session: { user: { id: string; role: string; mfa: boolean } | null } = { user: null }
 vi.mock('@/lib/auth/index', () => ({ auth: async () => (session.user ? { user: session.user } : null) }))
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }))
-const as = (id: string, role = 'USER') => { session.user = { id, role } }
+// Admin sessions default to having used a second factor; tests below override it.
+const as = (id: string, role = 'USER', mfa = role !== 'USER') => { session.user = { id, role, mfa } }
 
 let prisma: PrismaClient
 let admin: typeof import('../admin')
@@ -38,7 +39,7 @@ beforeAll(async () => {
   subs = await import('../submissions')
   await prisma.opportunityCategory.create({ data: { slug: 'fellowships', name: 'Fellowships' } })
   for (const [k, role] of [['alice', 'USER'], ['bob', 'USER'], ['ada', 'ADMIN'], ['sam', 'SUPER_ADMIN']] as const) {
-    ids[k] = (await prisma.user.create({ data: { email: `${k}@t.test`, role, profile: { create: { countryOfResidence: 'NG' } } } })).id
+    ids[k] = (await prisma.user.create({ data: { email: `${k}@t.test`, role, totpEnabledAt: role === 'USER' ? null : new Date(), profile: { create: { countryOfResidence: 'NG' } } } })).id
   }
 }, 60_000)
 
@@ -60,6 +61,16 @@ describe('admin access control', () => {
     for (const c of calls) await expect(c()).rejects.toMatchObject({ code: 'UNAUTHENTICATED' })
     as(ids.alice)
     for (const c of calls) await expect(c()).rejects.toMatchObject({ code: 'FORBIDDEN' })
+  })
+
+  it('requires two-factor sign-in for admins (spec 13 R3.7)', async () => {
+    as(ids.ada, 'ADMIN', false) // session created without a second factor
+    await expect(admin.qualityOverview()).rejects.toMatchObject({ code: 'FORBIDDEN', message: /Two-factor/ })
+    await prisma.user.update({ where: { id: ids.ada }, data: { totpEnabledAt: null } })
+    as(ids.ada, 'ADMIN', true) // claim present but 2FA no longer enabled in the database
+    await expect(admin.qualityOverview()).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await prisma.user.update({ where: { id: ids.ada }, data: { totpEnabledAt: new Date() } })
+    await expect(admin.qualityOverview()).resolves.toBeTruthy()
   })
 
   it('checks the role in the database, not the session claim', async () => {

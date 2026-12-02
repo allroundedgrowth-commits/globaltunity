@@ -10,8 +10,9 @@ export const dynamic = 'force-dynamic'
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await auth()
   if (!session?.user?.id) redirect('/auth/login?callbackUrl=/admin')
-  const u = await prisma.user.findUnique({ where: { id: session.user.id }, select: { role: true, email: true } })
+  const u = await prisma.user.findUnique({ where: { id: session.user.id }, select: { role: true, email: true, totpEnabledAt: true } })
   if (!u || (u.role !== 'ADMIN' && u.role !== 'SUPER_ADMIN')) redirect('/dashboard')
+  if (!u.totpEnabledAt || !session.user.mfa) redirect('/account/security?reason=admin')
 
   const links: [string, string][] = [
     ['/admin', 'Data quality'], ['/admin/opportunities', 'Opportunities'], ['/admin/reports', 'Reports'], ['/admin/submissions', 'Submissions'],

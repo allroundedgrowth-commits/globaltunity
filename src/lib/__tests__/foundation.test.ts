@@ -3,7 +3,7 @@ import { parseEnv } from '../env'
 import { redact } from '../logger'
 import { entitlementsFor } from '../entitlements'
 import { convert, formatMoney, type CurrencyRateProvider } from '../money'
-import { clientAddress, rateLimit } from '../rate-limit'
+import { clientAddress } from '../rate-limit'
 
 const good = { DATABASE_URL: 'file:./x.db', AUTH_SECRET: 'x'.repeat(32) }
 
@@ -50,14 +50,6 @@ describe('money', () => {
   })
   it('formats with the locale', () => {
     expect(formatMoney(1400, 'EUR', 'de-DE')).toMatch(/1\.400\s?€/)
-  })
-})
-
-describe('rateLimit', () => {
-  it('allows up to the limit within the window, then resets', () => {
-    const k = `t-${Math.random()}`
-    expect([1, 2, 3].map(() => rateLimit(k, 2, 1000, 0).ok)).toEqual([true, true, false])
-    expect(rateLimit(k, 2, 1000, 1001).ok).toBe(true)
   })
 })
 
