@@ -50,9 +50,12 @@ Next.js 15 (App Router), React 19, TypeScript, Prisma (SQLite for development, P
 - [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md): checks run and known limits
 - [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md): import rules and how to add sources
 - [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md): how Kiro was used, entry by entry
-- [`.kiro/`](.kiro): steering rules, 12 specs (requirements, design, tasks), hooks, agent briefs
+- [`docs/HACKATHON_SUBMISSION.md`](docs/HACKATHON_SUBMISSION.md): Kiroween 2026 checklist and submission text
+- [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md): script for the demo video (under 3 minutes)
+- [`.kiro/`](.kiro): steering rules, 13 specs (requirements, design, tasks), hooks, agent briefs
 
 ## Not done yet
 
-- Not deployed: no host chosen yet. CI runs on every pull request.
+- Not deployed yet. Vercel with Neon PostgreSQL is set up; the deploy steps are in docs/DEPLOYMENT.md. CI runs on every pull request.
+- No open-source licence file yet (required for the Kiroween submission).
 - No email provider is configured: set `RESEND_API_KEY` and `EMAIL_FROM` before launch. In development, emails go to the `email_outbox` table.
