@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run eligibility and matching tests on save",
+      "trigger": "PostFileSave",
+      "matcher": "src/lib/(eligibility|matching)/.*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "cd \"$(git rev-parse --show-toplevel)\" && npx vitest run src/lib/eligibility src/lib/matching --passWithNoTests"
+      }
+    }
+  ]
+}

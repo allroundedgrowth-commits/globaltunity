@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Remind to sync docs and Kiro usage log when specs change",
+      "trigger": "PostFileSave",
+      "matcher": "\\.kiro/specs/.*\\.md$",
+      "action": {
+        "type": "agent",
+        "prompt": "A spec file changed. Check that docs/PLAN.md still agrees with it, and append a dated line to docs/KIRO_USAGE.md describing what changed and why. Do not invent entries; only record changes that actually happened."
+      }
+    }
+  ]
+}

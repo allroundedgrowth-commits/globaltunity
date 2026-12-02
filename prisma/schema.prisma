@@ -1,0 +1,290 @@
+// Globetunity Database Schema
+// Prisma ORM — SQLite for development, portable to any PostgreSQL host
+// Enums stored as String for SQLite compatibility; enforced at application layer
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── AUTHENTICATION ───────────────────────────────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?
+  role          String    @default("USER") // USER | ADMIN | SUPER_ADMIN
+  plan          String    @default("FREE") // FREE | PRO | ORG
+  resetTokens   PasswordResetToken[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  profile         UserProfile?
+  accounts        Account[]
+  sessions        Session[]
+  savedOpps       SavedOpportunity[]
+  applications    Application[]
+  recentlyViewed  RecentlyViewedOpportunity[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ─── USER PROFILE ─────────────────────────────────────────────────────────────
+
+model UserProfile {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // A. Personal Information
+  countryOfResidence   String?
+  countryOfCitizenship String?
+  dateOfBirth          DateTime?
+  preferredLanguage    String?   @default("en")
+  timeZone             String?   // IANA, e.g. Africa/Lagos
+  displayCurrency      String?   // ISO 4217
+  lastSeenAt           DateTime?
+
+  // B. Education
+  educationLevel    String?  // EducationLevel enum values
+  institution       String?
+  degree            String?
+  fieldOfStudy      String?
+  graduationYear    Int?
+  gpa               Float?
+  gpaScale          Float?   // e.g. 4, 5, 10, 100
+  researchInterests String?  // JSON: string[]
+
+  // C. Professional Background
+  employmentStatus     String?  // EmploymentStatus enum values
+  yearsOfExperience    Int?
+  skills               String?  // JSON: string[]
+  careerInterests      String?  // JSON: string[]
+  previousAchievements String?
+
+  // D. Entrepreneurship
+  isFounder        Boolean @default(false)
+  startupStage     String?
+  businessSector   String?
+  projectInterests String? // JSON: string[]
+
+  // E. Preferences
+  preferredCategories String?  // JSON: string[]
+  preferredCountries  String?  // JSON: string[]
+  wantFullyFunded     Boolean  @default(false)
+  wantPartialFunding  Boolean  @default(false)
+  wantRemote          Boolean  @default(false)
+  wantInPerson        Boolean  @default(false)
+  wantLocal           Boolean  @default(false)
+  wantInternational   Boolean  @default(false)
+
+  onboardingComplete Boolean @default(false)
+  onboardingStep     Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("user_profiles")
+}
+
+// ─── OPPORTUNITIES ────────────────────────────────────────────────────────────
+
+model Opportunity {
+  id   String @id @default(cuid())
+  slug String @unique
+
+  title            String
+  providerName     String
+  providerUrl      String?
+  categoryId       String
+  category         OpportunityCategory @relation(fields: [categoryId], references: [id])
+  shortDescription String
+  fullDescription  String
+  benefits         String?
+
+  // Funding
+  fundingType     String  @default("UNKNOWN") // FundingType enum
+  fundingAmount   Float?
+  fundingCurrency String? @default("USD")
+  fundingDetails  String?
+
+  // Eligibility — JSON strings
+  eligibleCountries   String? // JSON: string[] or ["ALL"]
+  eligibleCitizenship String? // JSON: string[]
+  excludedCountries   String? // JSON: string[]
+
+  // Education requirements
+  minEducationLevel String?  // EducationLevel enum
+  maxEducationLevel String?  // EducationLevel enum
+  requiredFields    String?  // JSON: string[]
+  gpaRequirement    Float?
+
+  // Other requirements
+  minAge            Int?
+  maxAge            Int?
+  minExperience     Int?    // years
+  requiredSkills    String? // JSON: string[]
+  otherRequirements String?
+
+  // Application
+  applicationRequirements String?
+  officialUrl             String?
+  applicationUrl          String
+  openingDate             DateTime?
+  closingDate             DateTime?
+  timeZone                String?   @default("UTC")
+
+  // Verification
+  verificationStatus String   @default("PENDING") // VerificationStatus enum
+  lastVerifiedAt     DateTime?
+  verifiedBy         String?
+  sourceUrl          String?
+  sourceOrg          String?
+
+  // Status
+  status        String  @default("ACTIVE") // OpportunityStatus enum
+  isFullyFunded Boolean @default(false)
+  isRemote      Boolean @default(false)
+  isFeatured    Boolean @default(false)
+
+  viewCount Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  savedBy        SavedOpportunity[]
+  applications   Application[]
+  recentlyViewed RecentlyViewedOpportunity[]
+
+  @@map("opportunities")
+}
+
+model OpportunityCategory {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  name        String
+  description String?
+  icon        String?
+  color       String?
+  sortOrder   Int     @default(0)
+  isActive    Boolean @default(true)
+
+  opportunities Opportunity[]
+
+  @@map("opportunity_categories")
+}
+
+// ─── SAVED OPPORTUNITIES & APPLICATIONS ──────────────────────────────────────
+
+model SavedOpportunity {
+  id            String   @id @default(cuid())
+  userId        String
+  opportunityId String
+  savedAt       DateTime @default(now())
+  notes         String?
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunity Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, opportunityId])
+  @@map("saved_opportunities")
+}
+
+model Application {
+  id            String   @id @default(cuid())
+  userId        String
+  opportunityId String
+  status        String   @default("SAVED") // ApplicationStatus enum
+
+  startedAt   DateTime  @default(now())
+  submittedAt DateTime?
+  decisionAt  DateTime?
+  deadline    DateTime?
+
+  notes         String?
+  checklistJson String? // JSON: ChecklistItem[]
+  documents     String? // JSON: DocumentRef[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunity Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, opportunityId])
+  @@map("applications")
+}
+
+model RecentlyViewedOpportunity {
+  id            String   @id @default(cuid())
+  userId        String
+  opportunityId String
+  viewedAt      DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunity Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, opportunityId])
+  @@map("recently_viewed_opportunities")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}

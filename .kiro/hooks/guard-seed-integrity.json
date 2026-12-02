@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Block VERIFIED status in seed and import data",
+      "trigger": "PostFileSave",
+      "matcher": "(prisma/seed\\.ts|data/opportunities/.*\\.json)$",
+      "action": {
+        "type": "command",
+        "command": "cd \"$(git rev-parse --show-toplevel)\" && if grep -nE \"verificationStatus[\\\"']?\\s*[:=]\\s*[\\\"']VERIFIED\" prisma/seed.ts data/opportunities/*.json 2>/dev/null; then echo 'Seed and import data must not set VERIFIED. Verification is an admin action (see .kiro/steering/data-integrity.md).' >&2; exit 1; fi"
+      }
+    }
+  ]
+}
