@@ -21,13 +21,13 @@ type Fetch = typeof fetch
 
 export class ResendMailer implements Mailer {
   readonly name = 'resend'
-  constructor(private readonly apiKey: string, private readonly from: string, private readonly http: Fetch = fetch) {}
+  constructor(private readonly apiKey: string, private readonly from: string, private readonly http: Fetch = fetch, private readonly replyTo?: string) {}
 
   async send(m: Email) {
     const res = await this.http('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${this.apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: this.from, to: [m.to], subject: m.subject, text: m.text }),
+      body: JSON.stringify({ from: this.from, to: [m.to], subject: m.subject, text: m.text, ...(this.replyTo ? { reply_to: this.replyTo } : {}) }),
       signal: AbortSignal.timeout(10_000),
     })
     // Never include the response body: it can echo the message, which contains a reset link.
@@ -52,7 +52,7 @@ export function setMailerForTests(m: Mailer | null | undefined) {
 export function getMailer(): Mailer | null {
   if (override !== undefined) return override
   const e = env()
-  if (e.RESEND_API_KEY && e.EMAIL_FROM) return new ResendMailer(e.RESEND_API_KEY, e.EMAIL_FROM)
+  if (e.RESEND_API_KEY && e.EMAIL_FROM) return new ResendMailer(e.RESEND_API_KEY, e.EMAIL_FROM, fetch, e.EMAIL_REPLY_TO)
   // EMAIL_OUTBOX lets the localhost e2e suite (a production build) use the outbox too.
   return e.NODE_ENV !== 'production' || e.EMAIL_OUTBOX ? new OutboxMailer() : null
 }

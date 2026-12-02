@@ -57,6 +57,7 @@ jobs:
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://g:g@localhost:5432/g
+      DATABASE_URL_UNPOOLED: postgresql://g:g@localhost:5432/g
       AUTH_SECRET: ci-only-secret-not-used-anywhere-else-000000
     steps:
       - uses: actions/checkout@v4

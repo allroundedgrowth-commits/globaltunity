@@ -21,6 +21,21 @@ describe('env', () => {
   })
 })
 
+describe('env on Vercel', () => {
+  it('uses the Vercel production domain and trusts its proxy headers by default', () => {
+    const e = parseEnv({ ...good, VERCEL: '1', VERCEL_ENV: 'production', NODE_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'globetunity.vercel.app' })
+    expect(e.NEXT_PUBLIC_APP_URL).toBe('https://globetunity.vercel.app')
+    expect(e.TRUST_PROXY).toBe(true)
+  })
+  it('lets explicit settings win, and stays strict off Vercel', () => {
+    expect(parseEnv({ ...good, VERCEL: '1', TRUST_PROXY: 'false', NEXT_PUBLIC_APP_URL: 'https://globetunity.org' })).toMatchObject({ TRUST_PROXY: false, NEXT_PUBLIC_APP_URL: 'https://globetunity.org' })
+    expect(parseEnv(good)).toMatchObject({ TRUST_PROXY: false, NEXT_PUBLIC_APP_URL: 'http://localhost:3000' })
+  })
+  it('refuses a localhost URL on a Vercel production deployment', () => {
+    expect(() => parseEnv({ ...good, VERCEL: '1', VERCEL_ENV: 'production', NEXT_PUBLIC_APP_URL: 'http://localhost:3000' })).toThrow(/public https/)
+  })
+})
+
 describe('logger redaction', () => {
   it('removes secrets and personal fields at any depth', () => {
     expect(redact({ user: { email: 'a@b.c', password: 'p', profile: { dateOfBirth: '1990' } }, ok: 1, authorization: 'Bearer x' }))
