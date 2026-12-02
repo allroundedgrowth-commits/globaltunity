@@ -148,7 +148,7 @@ Scope cuts if time is short (in order): document upload, currency conversion UI 
 | Phase | State |
 |---|---|
 | 1 Foundation | Done |
-| 2 Discovery | Done. 15 seed records checked against sources: 11 awaiting review, 4 not verified |
+| 2 Discovery | Done. 15 seed records checked against sources: 10 awaiting review, 5 not verified |
 | 3 Intelligence | Done. Assistant tested with injected fakes and the fallback; never run with a real model key |
 | 4 Applications | Done |
 | 5 Admin | Done, including submissions, reports, duplicates, roles, audit log |
