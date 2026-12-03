@@ -5,6 +5,8 @@ import { VerifyOrganizationButton } from '@/components/organizations/OrgForms'
 export const metadata = { title: 'Admin · Organisations' }
 export const dynamic = 'force-dynamic'
 
+const n = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
+
 export default async function AdminOrganizations() {
   const orgs = await listOrganizationsForAdmin()
   return (
@@ -18,7 +20,7 @@ export default async function AdminOrganizations() {
               <div className="flex-1 min-w-[16rem]">
                 <Link href={`/organizations/${o.slug}`} className="font-medium text-brand-700 hover:underline">{o.name}</Link>
                 <p className="text-xs text-surface-500">
-                  <a href={o.website} target="_blank" rel="noopener noreferrer nofollow" className="hover:underline">{o.website}</a> · {o._count.members} members · {o._count.opportunities} listings · {o._count.submissions} submissions · created {o.createdAt.toISOString().slice(0, 10)}
+                  <a href={o.website} target="_blank" rel="noopener noreferrer nofollow" className="hover:underline">{o.website}</a> · {n(o._count.members, 'member')} · {n(o._count.opportunities, 'listing')} · {n(o._count.submissions, 'submission')} · created {o.createdAt.toISOString().slice(0, 10)}
                 </p>
               </div>
               <span className="text-xs text-surface-600">{o.verifiedAt ? `Verified ${o.verifiedAt.toISOString().slice(0, 10)}` : 'Not verified'}</span>

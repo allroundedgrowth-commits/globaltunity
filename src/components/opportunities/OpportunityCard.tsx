@@ -39,9 +39,12 @@ export function OpportunityCard({ opportunity: o, timeZone }: { opportunity: Opp
           {o.match && <MatchChip match={o.match} />}
           <VerificationBadge status={o.verificationStatus} />
           <Badge variant={FUNDING_VARIANT[o.fundingType]} size="sm">
-            {funding}
-            {o.fundingAmount ? ` · ${formatCurrency(o.fundingAmount, o.fundingCurrency)}` : ''}
-            {o.fundingAmount ? <UsdEquivalent amount={o.fundingAmount} currency={o.fundingCurrency} /> : null}
+            {/* One element, so the flex badge keeps the amount and dollar figure on one line. */}
+            <span>
+              {funding}
+              {o.fundingAmount ? ` · ${formatCurrency(o.fundingAmount, o.fundingCurrency)}` : ''}
+              {o.fundingAmount ? <UsdEquivalent amount={o.fundingAmount} currency={o.fundingCurrency} /> : null}
+            </span>
           </Badge>
           {o.isRemote && <Badge variant="neutral" size="sm">Remote</Badge>}
           {o.isInPerson && !o.isRemote && <Badge variant="neutral" size="sm">In person</Badge>}
