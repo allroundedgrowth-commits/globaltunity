@@ -115,3 +115,13 @@ This file records actual usage for the Kiroween submission. Entries are added on
 - Added French, Spanish, Brazilian Portuguese and Swahili. The language comes from a cookie set by the switcher, then the browser's Accept-Language, then English. Signed-in users' choice is also saved to their profile.
 - Scope is stated honestly on screen: the drafts cover the navigation, the footer, and the sign-in and registration pages. A note in the chosen language says the other pages and some messages are still English. A native speaker should review the drafts before launch, especially the Swahili.
 - A unit test checks every draft has every key of the translated sections. A browser test switches to Swahili and back, and checks that a French browser gets French automatically.
+
+## 2026-12-03 (Gates Foundation and Mercedes-Benz listings)
+- The owner asked for Gates Foundation and Mercedes-Benz opportunities. Read the official pages and added three listings, all PENDING:
+  - Gates Foundation Grand Challenges, marked closed because its page says no grant calls are open;
+  - the Mercedes-Benz Inspire graduate programme, closed because the next application phase isn't announced;
+  - Mercedes-Benz Group internships, rolling, since vacancies are posted 2–6 months ahead.
+- Left out on purpose:
+  - a Gates Foundation internship or fellowship, because the foundation's careers FAQ says it has no foundation-wide programme;
+  - the Calestous Juma fellowship, whose last call I found is from 2021.
+- The seed now has 29 listings: 24 PENDING, 5 UNVERIFIED.

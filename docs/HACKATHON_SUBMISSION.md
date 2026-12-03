@@ -46,7 +46,7 @@ What it does:
 - **Application tracker** with checklists and notes, and a dashboard showing new listings, upcoming deadlines and applications that need attention. Reminders are on screen only; there are no email reminders yet.
 - **Data integrity.** Every deadline and amount needs an official source URL and the date it was checked. Imports can never mark a listing verified; only an admin can, and the admin area has two-factor sign-in, reports, duplicate detection and an audit log.
 
-Data: 26 programmes from official pages across all regions, checked on 2 December 2026. 21 await admin review with a cited source and 5 are unverified. None is marked verified yet.
+Data: 29 programmes from official pages across all regions, checked on 2–3 December 2026. 24 await admin review with a cited source and 5 are unverified. None is marked verified yet.
 
 Built with Next.js 15, React 19, TypeScript, Prisma with PostgreSQL, Auth.js, Tailwind, Zod, Vitest with fast-check, Playwright with axe-core.
 

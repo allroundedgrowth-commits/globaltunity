@@ -11,7 +11,7 @@ Before recording: register a fresh account so onboarding starts empty, and have 
 | Time | Screen | Say (roughly) |
 |---|---|---|
 | 0:00–0:15 | Home page | "Scholarships and fellowships are scattered across thousands of pages, and each one has its own rules. Applicants lose hours on programmes they can't enter. Globetunity checks eligibility for you, for anyone, anywhere." |
-| 0:15–0:35 | Browse `/opportunities`, filter by category and country | "26 real programmes, each checked against its official page. No deadline or amount appears without a source link and the date it was checked." Open one listing and point at the source line. |
+| 0:15–0:35 | Browse `/opportunities`, filter by category and country | "29 real programmes, each checked against its official page. No deadline or amount appears without a source link and the date it was checked." Open one listing and point at the source line. |
 | 0:35–1:00 | Register, onboarding steps | "Onboarding asks only what the rules need: where you live, your citizenship, education, field. The optional ones can be skipped." |
 | 1:00–1:35 | Browse again (labels shown), open a listing's match panel | "Each listing now gets a verdict: Eligible, Strong Match, Potential Match, Unknown or Not Eligible, with the reason for every rule." Show a Not Eligible or Unknown reason. "If we don't know a fact, we say Unknown. We never guess." |
 | 1:35–1:55 | Assistant on a listing | Ask "Can I apply from my country?" "The assistant only quotes this listing's stored data and its source. It won't invent deadlines." |
