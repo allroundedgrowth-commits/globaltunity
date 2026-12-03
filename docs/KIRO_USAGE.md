@@ -106,3 +106,7 @@ This file records actual usage for the Kiroween submission. Entries are added on
 - Organisations: a public page, members (an owner adds people by email), and listing submissions on the organisation's behalf. Submissions still go through admin review, and approved listings show "Posted by".
 - Admins verify organisations. Changing the name or website removes verification. Unverified pages are hidden from search engines, so they can't be used for spam pages.
 - When an owner deletes their account, ownership passes to the longest-standing member. If there are no other members, the organisation is deleted. Listings always stay.
+
+## 2026-12-03 (RSS and Atom feeds)
+- Feed items have no eligibility rules, deadlines or countries. Publishing them directly would mean inventing those fields, which the data-integrity steering forbids. So feeds fill an admin review queue, and "Create listing from this" fills in only the title, link and summary.
+- Every feed needs a written reuse permission. Feed addresses are limited to public https hosts, checked again on every redirect, with size and time limits. Tests cover a redirect to the cloud metadata address and a response over 1 MB.

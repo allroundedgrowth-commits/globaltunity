@@ -53,3 +53,17 @@ test('create an organisation, see its public page, and an admin verifies it', as
   await expect(page.getByText('Verified by Globetunity.')).toBeVisible()
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
 })
+
+test('admin feeds page works and refuses private feed addresses', async ({ browser }) => {
+  const admin = await browser.newContext()
+  const ap = await admin.newPage()
+  await signInAsDevAdmin(ap, '/admin/feeds')
+  await expect(ap.getByRole('heading', { name: 'Feeds', level: 1 })).toBeVisible()
+  await axe(ap)
+  await ap.getByLabel('Name').fill('Private test')
+  await ap.getByLabel('Feed address (RSS or Atom)').fill('https://127.0.0.1/feed.xml')
+  await ap.getByLabel('How is reuse of this feed allowed?').fill('Testing that private hosts are refused')
+  await ap.getByRole('button', { name: 'Add feed' }).click()
+  await expect(ap.getByText('not an IP address or internal host')).toBeVisible()
+  await admin.close()
+})
