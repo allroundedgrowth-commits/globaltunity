@@ -498,3 +498,40 @@ model OrganizationMember {
   @@index([userId])
   @@map("organization_members")
 }
+
+/// An RSS or Atom feed an admin has permission to reuse. Items land in a review queue; nothing is
+/// published from a feed without an admin completing and saving a listing.
+model FeedSource {
+  id            String    @id @default(cuid())
+  name          String
+  url           String    @unique
+  categorySlug  String? // default category suggested for its items
+  permission    String // how reuse is allowed, e.g. "Feed published for syndication" or a written agreement
+  addedBy       String
+  enabled       Boolean   @default(true)
+  lastFetchedAt DateTime?
+  lastError     String?
+  createdAt     DateTime  @default(now())
+
+  items FeedItem[]
+
+  @@map("feed_sources")
+}
+
+model FeedItem {
+  id          String    @id @default(cuid())
+  sourceId    String
+  guid        String
+  title       String
+  link        String
+  summary     String?
+  publishedAt DateTime?
+  status      String    @default("NEW") // NEW | USED | DISMISSED
+  createdAt   DateTime  @default(now())
+
+  source FeedSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, guid])
+  @@index([status])
+  @@map("feed_items")
+}

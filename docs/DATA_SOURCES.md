@@ -18,6 +18,7 @@ Every opportunity enters through `OpportunitySource` (`src/lib/ingest/types.ts`)
 | Curated JSON files | `JsonFileSource`, `npm run import -- <file> [--dry-run]` | In use: `data/opportunities/curated.json` |
 | Admin form | `/admin/opportunities/new` | In use |
 | Bulk paste or tests | `ArraySource` | In use in tests |
+| RSS / Atom feeds | `/admin/feeds`, refreshed by the daily job | Built. Items go to a review queue; an admin creates each listing with the normal form |
 
 ## Records today
 
@@ -39,7 +40,9 @@ Only use sources that permit reuse:
 
 Scraping sites that have not authorised it is out of scope (`.kiro/steering/data-integrity.md`).
 
-Planned adapters, not built: RSS, provider API, and organisation submissions (which would need an `OpportunitySubmission` review queue).
+Organisations submit listings through the submission queue (`/organizations`). Provider APIs are not built.
+
+**Feeds.** An admin adds a feed with a note saying how reuse is allowed. Feed items carry only a title, a link and a summary, so they are never published directly: "Create listing from this" opens the normal form with those three fields filled in, and the admin completes the rest from the official page. Feed addresses must be public `https://` hosts (no IP addresses or internal names, checked again on every redirect); fetches time out after 10 seconds and stop at 1 MB.
 
 ## Checking a record
 
