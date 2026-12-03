@@ -11,29 +11,10 @@ const config: Config = {
       colors: {
         // Globetunity brand palette
         brand: {
-          50:  '#eef2ff',
-          100: '#e0e7ff',
-          200: '#c7d2fe',
-          300: '#a5b4fc',
-          400: '#818cf8',
-          500: '#6366f1', // primary indigo
-          600: '#4f46e5',
-          700: '#4338ca',
-          800: '#3730a3',
-          900: '#312e81',
-          950: '#1e1b4b',
+          50: '#f0fdf4', 100: '#dcfce7', 200: '#bbf7d0', 300: '#86efac', 400: '#4ade80', 500: '#22c55e', 600: '#15803d', 700: '#166534', 800: '#14532d', 900: '#14532d', 950: '#052e16',
         },
         accent: {
-          50:  '#fdf4ff',
-          100: '#fae8ff',
-          200: '#f5d0fe',
-          300: '#f0abfc',
-          400: '#e879f9',
-          500: '#d946ef', // secondary violet
-          600: '#c026d3',
-          700: '#a21caf',
-          800: '#86198f',
-          900: '#701a75',
+          50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#10b981', 600: '#059669', 700: '#047857', 800: '#065f46', 900: '#064e3b',
         },
         success: {
           50:  '#f0fdf4',
@@ -76,10 +57,10 @@ const config: Config = {
         display: ['Cal Sans', 'Inter', 'system-ui', 'sans-serif'],
       },
       backgroundImage: {
-        'brand-gradient': 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #d946ef 100%)',
-        'hero-gradient': 'linear-gradient(160deg, #0f172a 0%, #1e1b4b 40%, #312e81 100%)',
-        'card-gradient': 'linear-gradient(135deg, rgba(99,102,241,0.08) 0%, rgba(217,70,239,0.04) 100%)',
-        'mesh-gradient': 'radial-gradient(at 40% 20%, hsla(240,100%,66%,0.15) 0px, transparent 50%), radial-gradient(at 80% 0%, hsla(275,100%,70%,0.1) 0px, transparent 50%), radial-gradient(at 0% 50%, hsla(255,100%,60%,0.1) 0px, transparent 50%)',
+        'brand-gradient': 'linear-gradient(135deg, #16a34a 0%, #15803d 50%, #064e3b 100%)',
+        'hero-gradient': 'linear-gradient(160deg, #052e16 0%, #14532d 52%, #166534 100%)',
+        'card-gradient': 'linear-gradient(135deg, rgba(22,163,74,0.08) 0%, rgba(5,150,105,0.04) 100%)',
+        'mesh-gradient': 'radial-gradient(at 40% 20%, rgba(74,222,128,0.14) 0px, transparent 50%), radial-gradient(at 80% 0%, rgba(16,185,129,0.12) 0px, transparent 50%), radial-gradient(at 0% 50%, rgba(22,163,74,0.12) 0px, transparent 50%)',
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-in-out',

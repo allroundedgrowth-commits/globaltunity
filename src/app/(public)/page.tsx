@@ -6,6 +6,7 @@ import { getFeaturedOpportunities, getCategories } from '@/lib/db/opportunities'
 import { Badge } from '@/components/ui/Badge'
 import { COUNTRIES } from '@/lib/utils/countries'
 import prisma from '@/lib/db/client'
+import { HeroCarousel } from '@/components/landing/HeroCarousel'
 
 export const revalidate = 3600
 
@@ -92,11 +93,11 @@ export default async function HomePage() {
   return (
     <>
       {/* ── Hero ─────────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-hero-gradient">
-        <div className="absolute inset-0 bg-mesh-gradient opacity-60" />
+      <section className="relative overflow-hidden bg-brand-950">
 
-        <div className="container-page relative pt-20 pb-24 lg:pt-28 lg:pb-32">
-          <div className="max-w-3xl mx-auto text-center">
+        <div className="container-page relative pt-16 pb-24 lg:pt-24 lg:pb-28">
+          <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_.95fr]">
+            <div className="max-w-3xl">
             {/* Hackathon badge */}
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-white/80 text-xs font-medium mb-6 backdrop-blur-sm">
               <Star size={12} className="text-yellow-400 fill-current" />
@@ -105,30 +106,34 @@ export default async function HomePage() {
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-tight tracking-tight mb-6 text-balance">
               Your World.{' '}
-              <span className="bg-gradient-to-r from-brand-300 to-accent-300 bg-clip-text text-transparent">
+              <span className="text-brand-300">
                 Your Opportunities.
               </span>
             </h1>
 
-            <p className="text-lg sm:text-xl text-white/70 leading-relaxed mb-8 max-w-2xl mx-auto">
+            <p className="text-lg sm:text-xl text-white/70 leading-relaxed mb-8 max-w-2xl">
               Discover scholarships, fellowships, grants, internships, and global programmes
               matched to your education, skills, and ambitions. AI-powered eligibility intelligence
               for everyone, everywhere.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <div className="flex flex-col sm:flex-row gap-3">
               <Link href="/auth/register" className={buttonClass({variant: 'inverse', size: 'lg'}, 'w-full sm:w-auto')}>
-
-                  Find My Opportunities
-                  <ArrowRight size={16} />
-</Link>
+                Find My Opportunities <ArrowRight size={16} />
+              </Link>
               <Link href="/opportunities" className={buttonClass({variant: 'inverse-ghost', size: 'lg'}, 'w-full sm:w-auto')}>Explore Opportunities</Link>
             </div>
 
             {/* Trust signals */}
-            <p className="text-xs text-white/40 mt-6">
+            <p className="text-xs text-white/70 mt-6">
               Discover. Qualify. Apply. Achieve.
             </p>
+          </div>
+          <HeroCarousel slides={[
+            { image: 'https://images.pexels.com/photos/8199759/pexels-photo-8199759.jpeg?auto=compress&cs=tinysrgb&w=1200', source: 'https://www.pexels.com/photo/students-studying-in-a-library-using-laptop-and-books-8199759/', alt: 'Students studying with a laptop and books in a library', title: 'Find opportunities that fit your goals.' },
+            { image: 'https://images.pexels.com/photos/4497761/pexels-photo-4497761.jpeg?auto=compress&cs=tinysrgb&w=1200', source: 'https://www.pexels.com/photo/crop-college-student-using-laptop-in-park-4497761/', alt: 'Student using a laptop outdoors', title: 'Discover options from anywhere.' },
+            { image: 'https://images.pexels.com/photos/8500356/pexels-photo-8500356.jpeg?auto=compress&cs=tinysrgb&w=1200', source: 'https://www.pexels.com/photo/students-studying-while-sitting-on-concrete-stairs-8500356/', alt: 'Students studying together with laptops', title: 'Turn discovery into action.' },
+          ]} />
           </div>
         </div>
 
@@ -222,7 +227,7 @@ export default async function HomePage() {
       </section>
 
       {/* ── Matching Engine Callout ───────────────────────────────────────── */}
-      <section className="section bg-gradient-to-br from-brand-950 to-brand-900">
+      <section className="section bg-brand-950">
         <div className="container-page">
           <div className="max-w-4xl mx-auto">
             <div className="grid lg:grid-cols-2 gap-12 items-center">
