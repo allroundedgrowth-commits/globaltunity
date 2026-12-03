@@ -51,5 +51,60 @@
     "google": "Continuer avec Google",
     "googleSignup": "S’inscrire avec Google",
     "or": "ou"
+  },
+  "dashboard": {
+    "profileFilled": "Profil complété",
+    "saved": "Enregistrées",
+    "activeApplications": "Candidatures actives",
+    "recommended": "Recommandées maintenant",
+    "nextSteps": "Prochaines étapes recommandées",
+    "deadlines": "Échéances à venir (14 jours)",
+    "applications": "Candidatures actives",
+    "recommendedForYou": "Recommandées pour vous",
+    "seeAll": "Tout voir",
+    "noDeadlines": "Aucune échéance dans les 14 prochains jours.",
+    "noApplications": "Aucune candidature active.",
+    "noMatches": "Aucune opportunité ouverte ne correspond à votre profil.",
+    "improve": "Complétez un détail de votre profil pour améliorer vos correspondances",
+    "add": "Ajouter"
+  },
+  "applications": {
+    "title": "Mes candidatures",
+    "inProgress": "En cours",
+    "submitted": "Envoyées",
+    "finished": "Terminées",
+    "checklist": "Liste de tâches",
+    "deadline": "Échéance",
+    "notStated": "non indiquée",
+    "noApplications": "Vous ne suivez aucune candidature pour le moment.",
+    "emptyHelp": "Ouvrez une opportunité et choisissez « Suivre ma candidature ».",
+    "find": "Trouver des opportunités"
+  },
+  "browse": {
+    "title": "Browse opportunities",
+    "keywords": "Keywords",
+    "type": "Type",
+    "allTypes": "All types",
+    "country": "Country you live in",
+    "citizenship": "Citizenship",
+    "any": "Any",
+    "education": "Your education level",
+    "field": "Academic field",
+    "funding": "Funding",
+    "deadline": "Deadline",
+    "format": "Format",
+    "checking": "Checking status",
+    "sort": "Sort by",
+    "apply": "Apply filters",
+    "clear": "Clear all filters",
+    "noResults": "No opportunities match these filters",
+    "results": "opportunities found"
+  },
+  "onboarding": {
+    "start": "Set up your profile to get matched",
+    "finish": "Finish setting up your profile",
+    "profileHelp": "Matches depend on your country, education and experience. Most steps can be skipped.",
+    "startButton": "Start",
+    "continueButton": "Continue"
   }
 }

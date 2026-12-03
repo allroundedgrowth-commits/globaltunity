@@ -9,6 +9,7 @@ import { requireAdmin, requireRole } from '@/lib/auth/guards'
 import { AppError } from '@/lib/errors'
 import { opportunityInputSchema, type OpportunityInput } from '@/lib/ingest/schema'
 import { contentHash, dedupeKey, slugFrom, urlKey } from '@/lib/ingest/keys'
+import { freshnessOf } from '@/lib/curation/freshness'
 
 const json = (v: unknown[] | null) => (v === null ? null : JSON.stringify(v))
 
@@ -222,7 +223,7 @@ export async function listOpportunitiesForAdmin(filter: { q?: string; verificati
     include: { category: true, _count: { select: { reports: { where: { status: 'OPEN' } } } } },
     orderBy: { updatedAt: 'desc' },
   })
-  return rows.map((r) => ({ ...parseOpportunity(r), openReports: r._count.reports }))
+  return rows.map((r) => ({ ...parseOpportunity(r), openReports: r._count.reports, freshness: freshnessOf(r) }))
 }
 
 export async function getOpportunityForAdmin(id: string) {
@@ -291,4 +292,19 @@ export async function setRole(userId: string, role: string) {
     await tx.user.update({ where: { id: userId }, data: { role } })
     await audit(tx, actor.id, 'SET_ROLE', 'User', userId, { from: target.role, to: role })
   })
+}
+
+/** Archives a bounded selection. Permanent deletion intentionally remains single-record only. */
+export async function bulkArchiveOpportunities(rawIds: unknown) {
+  const admin = await requireAdmin()
+  const parsed = z.array(z.string().min(1).max(40)).min(1).max(50).safeParse(rawIds)
+  if (!parsed.success) throw new AppError('VALIDATION', 'Select between 1 and 50 listings')
+  const ids = [...new Set(parsed.data)]
+  const rows = await prisma.opportunity.findMany({ where: { id: { in: ids }, status: { not: 'ARCHIVED' } }, select: { id: true } })
+  if (!rows.length) throw new AppError('NOT_FOUND', 'None of the selected listings can be archived')
+  await prisma.$transaction(async (tx) => {
+    await tx.opportunity.updateMany({ where: { id: { in: rows.map((r) => r.id) } }, data: { status: 'ARCHIVED', verificationStatus: 'ARCHIVED' } })
+    for (const row of rows) await audit(tx, admin.id, 'ARCHIVE', 'Opportunity', row.id, { bulk: true })
+  })
+  return { archived: rows.length, skipped: ids.length - rows.length }
 }

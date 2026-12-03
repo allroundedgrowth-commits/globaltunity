@@ -51,5 +51,60 @@
     "google": "Continuar con Google",
     "googleSignup": "Registrarse con Google",
     "or": "o"
+  },
+  "dashboard": {
+    "profileFilled": "Perfil completado",
+    "saved": "Guardadas",
+    "activeApplications": "Solicitudes activas",
+    "recommended": "Recomendadas ahora",
+    "nextSteps": "Próximos pasos recomendados",
+    "deadlines": "Próximos plazos (14 días)",
+    "applications": "Solicitudes activas",
+    "recommendedForYou": "Recomendadas para ti",
+    "seeAll": "Ver todas",
+    "noDeadlines": "No hay plazos en los próximos 14 días.",
+    "noApplications": "No tienes solicitudes activas.",
+    "noMatches": "Ninguna oportunidad abierta coincide con tu perfil.",
+    "improve": "Completa un dato de tu perfil para mejorar tus coincidencias",
+    "add": "Añadir"
+  },
+  "applications": {
+    "title": "Mis solicitudes",
+    "inProgress": "En curso",
+    "submitted": "Enviadas",
+    "finished": "Finalizadas",
+    "checklist": "Lista de tareas",
+    "deadline": "Plazo",
+    "notStated": "no indicado",
+    "noApplications": "Aún no sigues ninguna solicitud.",
+    "emptyHelp": "Abre una oportunidad y elige «Seguir mi solicitud».",
+    "find": "Buscar oportunidades"
+  },
+  "browse": {
+    "title": "Browse opportunities",
+    "keywords": "Keywords",
+    "type": "Type",
+    "allTypes": "All types",
+    "country": "Country you live in",
+    "citizenship": "Citizenship",
+    "any": "Any",
+    "education": "Your education level",
+    "field": "Academic field",
+    "funding": "Funding",
+    "deadline": "Deadline",
+    "format": "Format",
+    "checking": "Checking status",
+    "sort": "Sort by",
+    "apply": "Apply filters",
+    "clear": "Clear all filters",
+    "noResults": "No opportunities match these filters",
+    "results": "opportunities found"
+  },
+  "onboarding": {
+    "start": "Set up your profile to get matched",
+    "finish": "Finish setting up your profile",
+    "profileHelp": "Matches depend on your country, education and experience. Most steps can be skipped.",
+    "startButton": "Start",
+    "continueButton": "Continue"
   }
 }

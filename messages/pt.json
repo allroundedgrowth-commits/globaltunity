@@ -51,5 +51,60 @@
     "google": "Continuar com Google",
     "googleSignup": "Cadastrar-se com Google",
     "or": "ou"
+  },
+  "dashboard": {
+    "profileFilled": "Perfil preenchido",
+    "saved": "Salvas",
+    "activeApplications": "Candidaturas ativas",
+    "recommended": "Recomendadas agora",
+    "nextSteps": "Próximos passos recomendados",
+    "deadlines": "Próximos prazos (14 dias)",
+    "applications": "Candidaturas ativas",
+    "recommendedForYou": "Recomendadas para você",
+    "seeAll": "Ver todas",
+    "noDeadlines": "Nenhum prazo nos próximos 14 dias.",
+    "noApplications": "Nenhuma candidatura ativa.",
+    "noMatches": "Nenhuma oportunidade aberta combina com seu perfil.",
+    "improve": "Complete um detalhe do perfil para melhorar suas correspondências",
+    "add": "Adicionar"
+  },
+  "applications": {
+    "title": "Minhas candidaturas",
+    "inProgress": "Em andamento",
+    "submitted": "Enviadas",
+    "finished": "Concluídas",
+    "checklist": "Lista de tarefas",
+    "deadline": "Prazo",
+    "notStated": "não informado",
+    "noApplications": "Você ainda não acompanha candidaturas.",
+    "emptyHelp": "Abra uma oportunidade e escolha «Acompanhar minha candidatura».",
+    "find": "Encontrar oportunidades"
+  },
+  "browse": {
+    "title": "Browse opportunities",
+    "keywords": "Keywords",
+    "type": "Type",
+    "allTypes": "All types",
+    "country": "Country you live in",
+    "citizenship": "Citizenship",
+    "any": "Any",
+    "education": "Your education level",
+    "field": "Academic field",
+    "funding": "Funding",
+    "deadline": "Deadline",
+    "format": "Format",
+    "checking": "Checking status",
+    "sort": "Sort by",
+    "apply": "Apply filters",
+    "clear": "Clear all filters",
+    "noResults": "No opportunities match these filters",
+    "results": "opportunities found"
+  },
+  "onboarding": {
+    "start": "Set up your profile to get matched",
+    "finish": "Finish setting up your profile",
+    "profileHelp": "Matches depend on your country, education and experience. Most steps can be skipped.",
+    "startButton": "Start",
+    "continueButton": "Continue"
   }
 }

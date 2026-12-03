@@ -9,9 +9,11 @@ import { searchOpportunities } from '@/lib/services/opportunity-search'
 import { parseSearchParams, FILTER_KEYS, type RawParams, type SearchParams } from '@/lib/search/params'
 import { getCountriesByRegion, getCountryName } from '@/lib/utils/countries'
 import { EDUCATION_LEVEL_LABELS, FUNDING_TYPE_LABELS, VERIFICATION_LABELS } from '@/types'
+import { getLocale } from '@/lib/locale'
+import { messages } from '@/lib/i18n'
 
 export const metadata = {
-  title: 'Browse opportunities',
+  title: '{labels.title}',
   description: 'Search scholarships, fellowships, grants, internships and other opportunities by country, education, funding and deadline.',
 }
 
@@ -67,6 +69,7 @@ const ageFrom = (dob: Date | null) => {
 
 export default async function OpportunitiesPage({ searchParams }: { searchParams: Promise<RawParams> }) {
   const p = parseSearchParams(await searchParams)
+  const labels = messages('browse', await getLocale())
   const session = await auth()
   const [categories, profile] = await Promise.all([
     getCategories(),
@@ -91,9 +94,9 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
     <div className="min-h-screen bg-surface-50">
       <div className="bg-white border-b border-surface-200">
         <div className="container-page py-8">
-          <h1 className="text-2xl font-bold text-surface-900">Browse opportunities</h1>
+          <h1 className="text-2xl font-bold text-surface-900">{labels.title}</h1>
           <p className="text-surface-500 text-sm mt-1" aria-live="polite">
-            {result.total} {result.total === 1 ? 'opportunity' : 'opportunities'} found
+            {result.total} {labels.results}
           </p>
         </div>
       </div>
@@ -112,7 +115,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
             )}
 
             <div>
-              <label htmlFor="q" className="label">Keywords</label>
+              <label htmlFor="q" className="label">{labels.keywords}</label>
               <div className="relative">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" aria-hidden />
                 <input id="q" name="q" type="search" defaultValue={p.q} placeholder="e.g. public health" className="input pl-9" />
@@ -120,9 +123,9 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
             </div>
 
             <div>
-              <label htmlFor="category" className="label">Type</label>
+              <label htmlFor="category" className="label">{labels.type}</label>
               <select id="category" name="category" defaultValue={p.category ?? ''} className="input">
-                <option value="">All types</option>
+                <option value="">{labels.allTypes}</option>
                 {categories.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}
               </select>
             </div>
@@ -130,16 +133,16 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
             <fieldset className="space-y-3">
               <legend className="label">Where you are from</legend>
               <div>
-                <label htmlFor="country" className="text-xs text-surface-600">Country you live in</label>
+                <label htmlFor="country" className="text-xs text-surface-600">{labels.country}</label>
                 <select id="country" name="country" defaultValue={p.country ?? ''} className="input mt-1">
-                  <option value="">Any</option>
+                  <option value="">{labels.any}</option>
                   <CountryOptions />
                 </select>
               </div>
               <div>
-                <label htmlFor="citizenship" className="text-xs text-surface-600">Citizenship</label>
+                <label htmlFor="citizenship" className="text-xs text-surface-600">{labels.citizenship}</label>
                 <select id="citizenship" name="citizenship" defaultValue={p.citizenship ?? ''} className="input mt-1">
-                  <option value="">Any</option>
+                  <option value="">{labels.any}</option>
                   <CountryOptions />
                 </select>
               </div>
@@ -150,22 +153,22 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
             </fieldset>
 
             <div>
-              <label htmlFor="educationLevel" className="label">Your education level</label>
+              <label htmlFor="educationLevel" className="label">{labels.education}</label>
               <select id="educationLevel" name="educationLevel" defaultValue={p.educationLevel ?? ''} className="input">
-                <option value="">Any</option>
+                <option value="">{labels.any}</option>
                 {Object.entries(EDUCATION_LEVEL_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </div>
 
             <div>
-              <label htmlFor="field" className="label">Academic field</label>
+              <label htmlFor="field" className="label">{labels.field}</label>
               <input id="field" name="field" defaultValue={p.field} placeholder="e.g. engineering" className="input" />
             </div>
 
             <div>
-              <label htmlFor="fundingType" className="label">Funding</label>
+              <label htmlFor="fundingType" className="label">{labels.funding}</label>
               <select id="fundingType" name="fundingType" defaultValue={p.fundingType ?? ''} className="input">
-                <option value="">Any</option>
+                <option value="">{labels.any}</option>
                 {Object.entries(FUNDING_TYPE_LABELS).filter(([v]) => v !== 'UNKNOWN').map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
               <label className="flex items-center gap-2 text-sm text-surface-700 mt-2">
@@ -175,7 +178,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
             </div>
 
             <div>
-              <label htmlFor="closesWithin" className="label">Deadline</label>
+              <label htmlFor="closesWithin" className="label">{labels.deadline}</label>
               <select id="closesWithin" name="closesWithin" defaultValue={p.closesWithin?.toString() ?? ''} className="input">
                 <option value="">Any time</option>
                 <option value="7">Closes within 7 days</option>
@@ -200,24 +203,24 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
             </div>
 
             <div>
-              <label htmlFor="format" className="label">Format</label>
+              <label htmlFor="format" className="label">{labels.format}</label>
               <select id="format" name="format" defaultValue={p.format ?? ''} className="input">
-                <option value="">Any</option>
+                <option value="">{labels.any}</option>
                 <option value="remote">Remote</option>
                 <option value="in-person">In person</option>
               </select>
             </div>
 
             <div>
-              <label htmlFor="verification" className="label">Checking status</label>
+              <label htmlFor="verification" className="label">{labels.checking}</label>
               <select id="verification" name="verification" defaultValue={p.verification ?? ''} className="input">
-                <option value="">Any</option>
+                <option value="">{labels.any}</option>
                 {(['VERIFIED', 'PENDING', 'UNVERIFIED'] as const).map((v) => <option key={v} value={v}>{VERIFICATION_LABELS[v]}</option>)}
               </select>
             </div>
 
             <div>
-              <label htmlFor="sort" className="label">Sort by</label>
+              <label htmlFor="sort" className="label">{labels.sort}</label>
               <select id="sort" name="sort" defaultValue={p.sort ?? 'relevance'} className="input">
                 <option value="relevance">{profile ? 'Best match for me' : 'Relevance'}</option>
                 <option value="deadline">Deadline (soonest)</option>
@@ -225,9 +228,9 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
               </select>
             </div>
 
-            <button type="submit" className={buttonClass({}, 'w-full')}>Apply filters</button>
+            <button type="submit" className={buttonClass({}, 'w-full')}>{labels.apply}</button>
             {active.length > 0 && (
-              <Link href="/opportunities" className="block text-center text-xs text-surface-500 hover:text-surface-700">Clear all filters</Link>
+              <Link href="/opportunities" className="block text-center text-xs text-surface-500 hover:text-surface-700">{labels.clear}</Link>
             )}
           </form>
         </aside>
@@ -254,7 +257,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
 
           {result.items.length === 0 ? (
             <div className="card p-12 text-center">
-              <h2 className="font-semibold text-surface-900 mb-2">No opportunities match these filters</h2>
+              <h2 className="font-semibold text-surface-900 mb-2">{labels.noResults}</h2>
               <p className="text-sm text-surface-500 mb-4">
                 {p.country || p.citizenship
                   ? 'Many listings do not state which countries are eligible. Try including them, or remove a filter.'
