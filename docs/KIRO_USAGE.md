@@ -161,3 +161,11 @@ This file records actual usage for the Kiroween submission. Entries are added on
   - `verifiedBy` left unchanged, with the source page recorded in the audit entry.
   New tests cover each. A live run refused `127.0.0.1.nip.io` and still checked chevening.org. Also took two of the review's smaller notes: the old search entries are now deleted before the slow link check, and the listing id is validated with Zod.
 - Tests: 231 Vitest, 47 Playwright.
+
+## 2026-12-03 (iterative improvements, spec 15)
+- Added bounded bulk archive selection to the admin opportunities table. It requires confirmation, preserves user tracking data and audits each row.
+- Added impact-ranked profile prompts: after onboarding, the dashboard points to the missing fact most likely to improve eligibility checks.
+- Rate-limited search requests through the shared database limiter. No-result analytics remain anonymous and privacy-filtered.
+- Added dashboard, applications, browse and onboarding catalogue sections. All five locale files have the same keys with English fallback.
+- Added a derived freshness score in admin listing rows: Fresh, Due for review, Stale or Link issue. It uses source-read, verification and link-health timestamps without persisting a second copy of the truth.
+- Wrote spec 15 before recording these tasks as complete. Tests: 233 Vitest and 47 Playwright.

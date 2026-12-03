@@ -3,6 +3,9 @@ import { Radar, ArrowRight } from 'lucide-react'
 import { pageSession } from '@/lib/auth/guards'
 import { getProfile, touchVisit } from '@/lib/db/profile'
 import { completeness } from '@/lib/services/profile'
+import { missingProfileFields } from '@/lib/profile/completion'
+import { messages } from '@/lib/i18n'
+import { getLocale } from '@/lib/locale'
 import { getRadar } from '@/lib/services/radar'
 import { progress } from '@/lib/applications/logic'
 import { TOTAL_STEPS } from '@/lib/profile/schema'
@@ -28,6 +31,8 @@ export default async function DashboardPage() {
   const [r, account] = await Promise.all([getRadar(userId, profile), prisma.user.findUnique({ where: { id: userId }, select: { email: true, emailVerified: true } })])
   const tz = profile.timeZone ?? undefined
   const step = profile.onboardingStep
+  const missing = missingProfileFields(profile)
+  const labels = messages('dashboard', await getLocale())
 
   // Each line appears only when its number is real and non-zero.
   const radar = [
@@ -41,6 +46,14 @@ export default async function DashboardPage() {
     <div className="container-page py-8 max-w-6xl space-y-6">
       <h1 className="text-2xl font-bold text-surface-900">Hello, {session.user.name ?? 'there'}</h1>
       {account && !account.emailVerified && <VerifyEmailBanner email={account.email} />}
+
+      {missing.length > 0 && step >= TOTAL_STEPS && (
+        <div className="card p-5 border-brand-200 bg-brand-50">
+          <p className="font-semibold text-surface-900">{labels.improve}</p>
+          <p className="text-sm text-surface-600 mt-1">Adding your {missing[0].label} can resolve more eligibility checks.</p>
+          <Link href={missing[0].href} className={buttonClass({}, 'mt-4')}>{labels.add} {missing[0].label}</Link>
+        </div>
+      )}
 
       {step < TOTAL_STEPS && (
         <div className="card p-5 border-brand-200 bg-brand-50">
@@ -67,10 +80,10 @@ export default async function DashboardPage() {
 
       <div className="grid sm:grid-cols-4 gap-4">
         {[
-          ['Profile filled in', `${completeness(profile)}%`, '/profile'],
-          ['Saved', String(r.counts.saved), '/saved'],
-          ['Active applications', String(r.counts.activeApplications), '/applications'],
-          ['Recommended now', String(r.recommended.length), '#recommended'],
+          [labels.profileFilled, `${completeness(profile)}%`, '/profile'],
+          [labels.saved, String(r.counts.saved), '/saved'],
+          [labels.activeApplications, String(r.counts.activeApplications), '/applications'],
+          [labels.recommended, String(r.recommended.length), '#recommended'],
         ].map(([label, value, href]) => (
           <Link key={label} href={href} className="card p-4 hover:border-brand-200">
             <p className="text-sm text-surface-500">{label}</p>
@@ -81,7 +94,7 @@ export default async function DashboardPage() {
 
       {r.nextActions.length > 0 && (
         <section className="card p-5" aria-labelledby="next-h">
-          <h2 id="next-h" className="font-semibold text-surface-900 mb-3">Recommended next steps</h2>
+          <h2 id="next-h" className="font-semibold text-surface-900 mb-3">{labels.nextSteps}</h2>
           <ol className="space-y-2 list-decimal list-inside">
             {r.nextActions.map((a) => <li key={a.text} className="text-sm"><Link href={a.href} className="text-surface-800 hover:text-brand-700">{a.text}</Link></li>)}
           </ol>
@@ -90,7 +103,7 @@ export default async function DashboardPage() {
 
       <div className="grid lg:grid-cols-2 gap-6">
         <section id="deadlines" className="card p-5" aria-labelledby="dl-h">
-          <h2 id="dl-h" className="font-semibold text-surface-900 mb-3">Upcoming deadlines (14 days)</h2>
+          <h2 id="dl-h" className="font-semibold text-surface-900 mb-3">{labels.deadlines}</h2>
           {r.deadlines.length ? (
             <ul className="divide-y divide-surface-100">
               {r.deadlines.map((d) => (
@@ -100,11 +113,11 @@ export default async function DashboardPage() {
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-surface-500">No deadlines in the next 14 days among your saved and tracked opportunities.</p>}
+          ) : <p className="text-sm text-surface-500">{labels.noDeadlines}</p>}
         </section>
 
         <section id="attention" className="card p-5" aria-labelledby="ap-h">
-          <h2 id="ap-h" className="font-semibold text-surface-900 mb-3">Active applications</h2>
+          <h2 id="ap-h" className="font-semibold text-surface-900 mb-3">{labels.activeApplications}</h2>
           {r.activeApplications.length ? (
             <ul className="divide-y divide-surface-100">
               {r.activeApplications.slice(0, 6).map((a) => {
@@ -120,14 +133,14 @@ export default async function DashboardPage() {
                 )
               })}
             </ul>
-          ) : <p className="text-sm text-surface-500">No active applications. Choose “Track my application” on any listing.</p>}
+          ) : <p className="text-sm text-surface-500">{labels.noApplications}</p>}
         </section>
       </div>
 
       <section id="recommended" aria-labelledby="rec-h">
         <div className="flex items-baseline justify-between mb-3">
-          <h2 id="rec-h" className="font-semibold text-surface-900">Recommended for you</h2>
-          <Link href="/opportunities" className="text-sm text-brand-600 hover:underline">See all</Link>
+          <h2 id="rec-h" className="font-semibold text-surface-900">{labels.recommendedForYou}</h2>
+          <Link href="/opportunities" className="text-sm text-brand-600 hover:underline">{labels.seeAll}</Link>
         </div>
         {r.recommended.length ? (
           <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">

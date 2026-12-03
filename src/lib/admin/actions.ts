@@ -53,3 +53,6 @@ export const submitOpportunityAction = async (raw: unknown, meta: unknown) =>
     const r = await submissions.submitOpportunity(raw, meta)
     return r.ok ? { ok: true, message: 'Thank you. An administrator will review it before it is published.' } : { ok: false, error: 'Fix the highlighted fields', errors: r.errors }
   })
+
+export const bulkArchiveAction = async (ids: unknown) =>
+  wrap(async () => { const r = await admin.bulkArchiveOpportunities(ids); return { ok: true, message: `Archived ${r.archived} listing(s)${r.skipped ? `; skipped ${r.skipped}` : ''}.` } })

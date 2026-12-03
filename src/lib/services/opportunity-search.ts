@@ -6,6 +6,7 @@ import { sortByMatch, withMatches, type Matched } from './matching'
 import type { OpportunityWithCategory, UserProfileData } from '@/types'
 import { env } from '@/lib/env'
 import { recordSearchMiss } from './curation'
+import { rateLimit } from '@/lib/rate-limit'
 
 const isPostgres = () => /^postgres(ql)?:/.test(env().DATABASE_URL)
 
@@ -17,6 +18,10 @@ const isPostgres = () => /^postgres(ql)?:/.test(env().DATABASE_URL)
  * With a profile, every result carries a match and "relevance" sorts by it (spec 07).
  */
 export async function searchOpportunities(params: SearchParams, profile: UserProfileData | null = null, now = new Date()) {
+  // Protect the expensive JSON-list filtering path. This is intentionally site-wide when
+  // TRUST_PROXY is false, which is stricter than trusting a forged client IP.
+  const allowed = await rateLimit('search:requests', 300, 60_000, now)
+  if (!allowed.ok) return { items: [], total: 0, page: 1, totalPages: 1 }
   const candidates = await findSearchCandidates(scalarWhere(params, now, { insensitive: isPostgres() }) as Prisma.OpportunityWhereInput, now)
   const filtered: OpportunityWithCategory[] = listFilter(candidates, params)
   // Spec 14 R4: count keyword searches that find nothing, so the team knows what to add.

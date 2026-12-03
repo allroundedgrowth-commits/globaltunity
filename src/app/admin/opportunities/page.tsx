@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { listOpportunitiesForAdmin } from '@/lib/services/admin'
-import { VerificationBadge } from '@/components/opportunities/badges'
 import { buttonClass } from '@/components/ui/button-styles'
 import { VERIFICATION_LABELS } from '@/types'
+import { BulkOpportunityTable } from '@/components/admin/BulkOpportunityTable'
 
 export const metadata = { title: 'Admin · Opportunities' }
 
@@ -37,24 +37,7 @@ export default async function AdminOpportunities({ searchParams }: { searchParam
         </select>
         <button className={buttonClass({ variant: 'secondary' })}>Filter</button>
       </form>
-      <div className="card overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-surface-50 text-left text-surface-500">
-            <tr><th className="p-3">Title</th><th className="p-3">Status</th><th className="p-3">Checking</th><th className="p-3">Closes</th><th className="p-3">Open reports</th></tr>
-          </thead>
-          <tbody className="divide-y divide-surface-100">
-            {rows.map((o) => (
-              <tr key={o.id}>
-                <td className="p-3"><Link href={`/admin/opportunities/${o.id}`} className="text-brand-700 hover:underline">{o.title}</Link><div className="text-xs text-surface-500">{o.providerName}</div></td>
-                <td className="p-3">{o.status}</td>
-                <td className="p-3"><VerificationBadge status={o.verificationStatus} /></td>
-                <td className="p-3 whitespace-nowrap">{o.closingDate ? o.closingDate.toISOString().slice(0, 10) : '—'}</td>
-                <td className="p-3">{o.openReports || '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <BulkOpportunityTable rows={rows.map((o) => ({ id: o.id, title: o.title, providerName: o.providerName, status: o.status, verificationStatus: o.verificationStatus, closingDate: o.closingDate?.toISOString() ?? null, openReports: o.openReports, freshness: o.freshness }))} />
     </>
   )
 }
