@@ -15,7 +15,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!u.totpEnabledAt || !session.user.mfa) redirect('/account/security?reason=admin')
 
   const links: [string, string][] = [
-    ['/admin', 'Data quality'], ['/admin/opportunities', 'Opportunities'], ['/admin/reports', 'Reports'], ['/admin/submissions', 'Submissions'],
+    ['/admin', 'Data quality'], ['/admin/opportunities', 'Opportunities'], ['/admin/reports', 'Reports'], ['/admin/submissions', 'Submissions'], ['/admin/organizations', 'Organisations'],
     ['/admin/duplicates', 'Duplicates'], ['/admin/categories', 'Categories'],
     ...(u.role === 'SUPER_ADMIN' ? ([['/admin/users', 'Users and roles']] as [string, string][]) : []),
   ]

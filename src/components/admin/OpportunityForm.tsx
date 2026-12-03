@@ -13,14 +13,18 @@ interface Props {
   categories: { slug: string; name: string }[]
   /** 'submit' = public submission: no checking status or featuring, goes to the review queue. */
   mode?: 'admin' | 'submit'
+  /** Organisations the submitter belongs to; they may submit on behalf of one. */
+  organizations?: { id: string; name: string }[]
+  defaultOrganizationId?: string
 }
 
 type Field = { name: string; label: string; type?: 'text' | 'textarea' | 'number' | 'url' | 'date' | 'datetime-local'; hint?: string; options?: [string, string][]; required?: boolean }
 
 const LEVELS = Object.entries(EDUCATION_LEVEL_LABELS) as [string, string][]
 
-export function OpportunityForm({ id, initial, categories, mode = 'admin' }: Props) {
+export function OpportunityForm({ id, initial, categories, mode = 'admin', organizations = [], defaultOrganizationId = '' }: Props) {
   const [submitterRole, setSubmitterRole] = useState('')
+  const [organizationId, setOrganizationId] = useState(defaultOrganizationId)
   const router = useRouter()
   const [v, setV] = useState<AdminForm>(initial)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -86,7 +90,7 @@ export function OpportunityForm({ id, initial, categories, mode = 'admin' }: Pro
     setMsg(null)
     start(async () => {
       const input = formToInput(v)
-      const r = mode === 'submit' ? await submitOpportunityAction(input, { submitterRole })
+      const r = mode === 'submit' ? await submitOpportunityAction(input, { submitterRole, organizationId })
         : id ? await updateOpportunityAction(id, input) : await createOpportunityAction(input)
       if (r.ok) {
         setErrors({})
@@ -147,6 +151,16 @@ export function OpportunityForm({ id, initial, categories, mode = 'admin' }: Pro
         <div className="card p-5">
           <label htmlFor="submitterRole" className="label">Your connection to this opportunity (optional)</label>
           <input id="submitterRole" value={submitterRole} onChange={(e) => setSubmitterRole(e.target.value)} maxLength={100} className="input" placeholder="e.g. programme staff, past participant, student" />
+          {organizations.length > 0 && (
+            <div className="mt-4">
+              <label htmlFor="organizationId" className="label">Submit on behalf of</label>
+              <select id="organizationId" value={organizationId} onChange={(e) => setOrganizationId(e.target.value)} className="input">
+                <option value="">Just me</option>
+                {organizations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+              </select>
+              <p className="mt-1 text-xs text-surface-500">Once approved, the listing shows on your organisation&rsquo;s page.</p>
+            </div>
+          )}
         </div>
       )}
       {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-success-700' : 'text-danger-600'}`}>{msg.text}{!msg.ok && Object.keys(errors).length ? ` (${Object.keys(errors).length})` : ''}</p>}
