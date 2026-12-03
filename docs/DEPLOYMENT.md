@@ -107,3 +107,9 @@ Stripe does not accept Kenyan businesses; Paystack does, and Kenyan businesses c
 4. In Vercel set `PAYSTACK_SECRET_KEY` and `PAYSTACK_PLAN_CODE`, then redeploy.
 
 The price shown on `/pricing` is read from the Paystack plan, so change it in Paystack, not in code. Pro limits are in `src/lib/entitlements.ts`.
+
+## Cookies, Europe and PWA
+
+The app shows a cookie-choice banner for essential or all cookies. It uses authentication and language-preference cookies only; there are no advertising or analytics cookies. The PWA manifest is `/manifest.webmanifest` and the service worker is `/sw.js`. The worker caches only public shell pages and does not cache admin, account, application, dashboard or API responses.
+
+Europe is represented by separate country utilities in `src/lib/utils/europe.ts`: geographic Europe, EU member states and EEA members are distinct. Listing eligibility still uses the countries stated by each programme; the utilities do not silently make a programme Europe-eligible.

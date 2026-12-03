@@ -169,3 +169,9 @@ This file records actual usage for the Kiroween submission. Entries are added on
 - Added dashboard, applications, browse and onboarding catalogue sections. All five locale files have the same keys with English fallback.
 - Added a derived freshness score in admin listing rows: Fresh, Due for review, Stale or Link issue. It uses source-read, verification and link-health timestamps without persisting a second copy of the truth.
 - Wrote spec 15 before recording these tasks as complete. Tests: 233 Vitest and 47 Playwright.
+
+## 2026-12-03 (operations, archive access, cookies, Europe and PWA)
+- Existing admin workflows now have a clear operating model: add listings manually or from an authorised feed, check links automatically, edit missing facts from official pages, verify only after human confirmation, and restore expired/archived records for review. Past-deadline records remain out of public search but remain in the admin opportunity table.
+- Added a privacy cookie banner with essential-only or all choices. No advertising or analytics cookies were introduced.
+- Added explicit EU, EEA and geographic Europe country sets separately from the broad geographic region map.
+- Added a PWA manifest, SVG install icon and a conservative public-only service worker. Authenticated and admin data is never cached.

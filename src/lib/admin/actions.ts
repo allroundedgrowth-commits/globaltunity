@@ -56,3 +56,5 @@ export const submitOpportunityAction = async (raw: unknown, meta: unknown) =>
 
 export const bulkArchiveAction = async (ids: unknown) =>
   wrap(async () => { const r = await admin.bulkArchiveOpportunities(ids); return { ok: true, message: `Archived ${r.archived} listing(s)${r.skipped ? `; skipped ${r.skipped}` : ''}.` } })
+
+export const restoreAction = async (id: string) => wrap(() => admin.restoreOpportunity(id), 'Restored for review')
