@@ -125,3 +125,23 @@ This file records actual usage for the Kiroween submission. Entries are added on
   - a Gates Foundation internship or fellowship, because the foundation's careers FAQ says it has no foundation-wide programme;
   - the Calestous Juma fellowship, whose last call I found is from 2021.
 - The seed now has 29 listings: 24 PENDING, 5 UNVERIFIED.
+
+## 2026-12-03 (curation desk, spec 14)
+- The owner pointed out that organisations may not post their own listings, so the Globetunity team has to keep the data current. Wrote spec 14 (requirements, design, tasks) before the code, this time following the spec-first process.
+- `/admin` is now a curation desk. It has five work queues, each giving the reason for every item:
+  - needs first check, ordered by user demand;
+  - re-check due after 30 days;
+  - round may have opened;
+  - closing in 14 days;
+  - broken links.
+- Also on the desk:
+  - a "Still correct" action that only renews the check date, after a confirmation tick;
+  - link-health checks, daily and on demand;
+  - searches that found nothing, stored without user details;
+  - the most-wanted listings and coverage by category;
+  - the last week's work.
+- Design choices:
+  - sites that block bots (403, 429, 5xx, timeouts) count as "could not confirm", not broken, so real 404s aren't buried;
+  - link checks reuse the feed address guard on every redirect.
+- Running the desk against real sites found one TLS certificate failure (NASA's application link). It's recorded as "could not confirm", which is the intended result.
+- Tests: 225 Vitest (12 new), 47 Playwright (1 new, with axe).

@@ -34,6 +34,7 @@ Later optimisation, not required: convert list columns to `String[]` with GIN in
 | Vercel Blob (private store) | no | Turns on document uploads. Vercel → Storage → Create → Blob → access **Private**, connect it to the project. Vercel adds `BLOB_STORE_ID` (or set `BLOB_READ_WRITE_TOKEN`). Without it, the upload panel says uploads are not set up. |
 | `OPENAI_API_KEY`, `AI_MODEL` | no | Without a key the assistant answers from stored data only |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | for first seed | Production seed refuses to run without them |
+| `LINK_CHECKS` | never | `off` stops the daily job from checking listing links; used only by the test server |
 | `RATE_LIMIT_SCALE` | never | Test only; refused unless the app URL is localhost |
 
 The Vercel build checks these first (`scripts/check-env.ts`) and fails with the names of any invalid variables, never their values. `/api/health` also reports `"config": "invalid"` if the running app's settings fail validation.

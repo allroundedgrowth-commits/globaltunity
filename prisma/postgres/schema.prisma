@@ -215,6 +215,10 @@ model Opportunity {
   sourceUrl          String?
   sourceOrg          String?
   sourceCheckedAt    DateTime? // when someone last read the official page for this record
+  // Link health (spec 14 R3): OK | BROKEN | UNSURE; null = not checked yet
+  linkStatus         String?
+  linkCheckedAt      DateTime?
+  linkNote           String?
   sourceNotes        String? // what the official page said and what it did not state
 
   // Data quality
@@ -244,6 +248,7 @@ model Opportunity {
 
   @@index([status, closingDate])
   @@index([organizationId])
+  @@index([linkCheckedAt])
   @@index([verificationStatus])
   @@index([categoryId])
   @@map("opportunities")
@@ -534,4 +539,16 @@ model FeedItem {
   @@unique([sourceId, guid])
   @@index([status])
   @@map("feed_items")
+}
+
+/// Keyword searches that found nothing (spec 14 R4). No user identifier is stored.
+model SearchMiss {
+  id          String   @id @default(cuid())
+  query       String   @unique
+  count       Int      @default(1)
+  firstSeenAt DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+
+  @@index([lastSeenAt])
+  @@map("search_misses")
 }

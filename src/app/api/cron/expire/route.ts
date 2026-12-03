@@ -7,6 +7,7 @@ import { logger } from '@/lib/logger'
 import { sendDeadlineReminders } from '@/lib/services/reminders'
 import { resyncDueSubscriptions } from '@/lib/services/billing'
 import { refreshAllFeeds } from '@/lib/services/feeds'
+import { checkLinks, pruneSearchMisses } from '@/lib/services/curation'
 
 export const dynamic = 'force-dynamic'
 // Reminder emails are paced to the email provider's rate limit.
@@ -29,6 +30,9 @@ export async function GET(req: Request) {
   const reminders = await sendDeadlineReminders()
   const billing = await resyncDueSubscriptions()
   const feeds = await refreshAllFeeds()
-  logger.info('cron daily', { expired: expired.length, pruned, reminders, billing, feeds })
-  return NextResponse.json({ expired: expired.length, pruned, reminders, billing, feeds })
+  // Test servers set LINK_CHECKS=off so test runs never contact real websites.
+  const links = process.env.LINK_CHECKS === 'off' ? { skipped: true } : await checkLinks({ limit: 60, budgetMs: 90_000 })
+  const searchMissesPruned = await pruneSearchMisses()
+  logger.info('cron daily', { expired: expired.length, pruned, reminders, billing, feeds, links, searchMissesPruned })
+  return NextResponse.json({ expired: expired.length, pruned, reminders, billing, feeds, links, searchMissesPruned })
 }

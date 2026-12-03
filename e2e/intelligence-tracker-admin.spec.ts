@@ -138,7 +138,7 @@ test('admin: blocked for users; add, edit and verify for admins', async ({ page 
   await page.context().clearCookies()
   await signInAsDevAdmin(page)
   await page.goto('/admin')
-  await expect(page.getByRole('heading', { name: 'Data quality' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Curation desk', level: 1 })).toBeVisible()
 
   await page.goto('/admin/opportunities/new')
   await page.getByLabel('Title *').fill(E2E_TITLE)
