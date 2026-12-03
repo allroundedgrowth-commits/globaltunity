@@ -58,7 +58,7 @@ test('a new admin must enrol before reaching admin pages, then signs in with a c
   await expect(page.getByText('That code is not valid')).toBeVisible()
 
   await signInWithCode(page, email, PASSWORD, secret, '/admin')
-  await expect(page.getByRole('heading', { name: 'Data quality' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Curation desk', level: 1 })).toBeVisible()
 
   // A recovery code works once.
   await page.context().clearCookies()

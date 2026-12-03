@@ -5,6 +5,7 @@ import type { SearchParams } from '@/lib/search/params'
 import { sortByMatch, withMatches, type Matched } from './matching'
 import type { OpportunityWithCategory, UserProfileData } from '@/types'
 import { env } from '@/lib/env'
+import { recordSearchMiss } from './curation'
 
 const isPostgres = () => /^postgres(ql)?:/.test(env().DATABASE_URL)
 
@@ -18,6 +19,8 @@ const isPostgres = () => /^postgres(ql)?:/.test(env().DATABASE_URL)
 export async function searchOpportunities(params: SearchParams, profile: UserProfileData | null = null, now = new Date()) {
   const candidates = await findSearchCandidates(scalarWhere(params, now, { insensitive: isPostgres() }) as Prisma.OpportunityWhereInput, now)
   const filtered: OpportunityWithCategory[] = listFilter(candidates, params)
+  // Spec 14 R4: count keyword searches that find nothing, so the team knows what to add.
+  if (params.q && (params.page ?? 1) === 1 && filtered.length === 0) await recordSearchMiss(params.q, now)
   if (!profile) return paginate(sortItems(filtered, params.sort), params.page)
 
   const matched = withMatches(filtered, profile, now)
