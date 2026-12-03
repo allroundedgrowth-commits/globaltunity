@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
+import { getLocale } from '@/lib/locale'
 
 // Self-hosted at build time: no request to Google from users' browsers.
 const inter = Inter({ subsets: ['latin', 'latin-ext'], display: 'swap', variable: '--font-sans' })
@@ -37,13 +38,14 @@ export const metadata: Metadata = {
   },
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const locale = await getLocale()
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang={locale} className={inter.variable} suppressHydrationWarning>
       <body>{children}</body>
     </html>
   )

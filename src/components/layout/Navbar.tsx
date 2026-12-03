@@ -7,6 +7,9 @@ import { useState } from 'react'
 import { Globe, Menu, X, ChevronDown, User, LogOut, LayoutDashboard, Settings, ClipboardList, Bookmark, ShieldCheck, CreditCard, Building2 } from 'lucide-react'
 import { cn } from '@/lib/utils/format'
 import { logoutAction } from '@/lib/auth/actions'
+import enMessages from '../../../messages/en.json'
+
+export type NavLabels = typeof enMessages.nav
 
 interface NavbarProps {
   user?: {
@@ -14,18 +17,21 @@ interface NavbarProps {
     email?: string | null
     role?: string
   } | null
+  /** Translated labels from the server (messages('nav', locale)); English by default. */
+  labels?: NavLabels
 }
 
-export function Navbar({ user }: NavbarProps) {
+export function Navbar({ user, labels = enMessages.nav }: NavbarProps) {
+  const L = labels
   const [mobileOpen, setMobileOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const pathname = usePathname()
 
   const navLinks = [
-    { href: '/opportunities', label: 'Opportunities' },
-    { href: '/opportunities?category=scholarships', label: 'Scholarships' },
-    { href: '/opportunities?category=fellowships', label: 'Fellowships' },
-    { href: '/opportunities?category=internships', label: 'Internships' },
+    { href: '/opportunities', label: L.opportunities },
+    { href: '/opportunities?category=scholarships', label: L.scholarships },
+    { href: '/opportunities?category=fellowships', label: L.fellowships },
+    { href: '/opportunities?category=internships', label: L.internships },
   ]
 
   return (
@@ -84,7 +90,7 @@ export function Navbar({ user }: NavbarProps) {
                     <div className="fixed inset-0 z-10" onClick={() => setUserMenuOpen(false)} />
                     <div className="absolute right-0 top-full mt-1 w-52 bg-white rounded-xl border border-surface-200 shadow-modal z-20 py-1 overflow-hidden">
                       <div className="px-3 py-2 border-b border-surface-100">
-                        <p className="text-xs font-medium text-surface-500">Signed in as</p>
+                        <p className="text-xs font-medium text-surface-500">{L.signedInAs}</p>
                         <p className="text-sm font-semibold text-surface-900 truncate">{user.email}</p>
                       </div>
                       <Link
@@ -92,49 +98,49 @@ export function Navbar({ user }: NavbarProps) {
                         className="flex items-center gap-2.5 px-3 py-2 text-sm text-surface-700 hover:bg-surface-50"
                         onClick={() => setUserMenuOpen(false)}
                       >
-                        <LayoutDashboard size={15} /> Dashboard
+                        <LayoutDashboard size={15} /> {L.dashboard}
                       </Link>
                       <Link
                         href="/applications"
                         className="flex items-center gap-2.5 px-3 py-2 text-sm text-surface-700 hover:bg-surface-50"
                         onClick={() => setUserMenuOpen(false)}
                       >
-                        <ClipboardList size={15} /> My applications
+                        <ClipboardList size={15} /> {L.applications}
                       </Link>
                       <Link
                         href="/saved"
                         className="flex items-center gap-2.5 px-3 py-2 text-sm text-surface-700 hover:bg-surface-50"
                         onClick={() => setUserMenuOpen(false)}
                       >
-                        <Bookmark size={15} /> Saved
+                        <Bookmark size={15} /> {L.saved}
                       </Link>
                       <Link
                         href="/profile"
                         className="flex items-center gap-2.5 px-3 py-2 text-sm text-surface-700 hover:bg-surface-50"
                         onClick={() => setUserMenuOpen(false)}
                       >
-                        <User size={15} /> My Profile
+                        <User size={15} /> {L.profile}
                       </Link>
                       <Link
                         href="/account/security"
                         className="flex items-center gap-2.5 px-3 py-2 text-sm text-surface-700 hover:bg-surface-50"
                         onClick={() => setUserMenuOpen(false)}
                       >
-                        <ShieldCheck size={15} /> Account and security
+                        <ShieldCheck size={15} /> {L.security}
                       </Link>
                       <Link
                         href="/account/billing"
                         className="flex items-center gap-2.5 px-3 py-2 text-sm text-surface-700 hover:bg-surface-50"
                         onClick={() => setUserMenuOpen(false)}
                       >
-                        <CreditCard size={15} /> Plan and billing
+                        <CreditCard size={15} /> {L.billing}
                       </Link>
                       <Link
                         href="/organizations"
                         className="flex items-center gap-2.5 px-3 py-2 text-sm text-surface-700 hover:bg-surface-50"
                         onClick={() => setUserMenuOpen(false)}
                       >
-                        <Building2 size={15} /> My organisations
+                        <Building2 size={15} /> {L.organisations}
                       </Link>
                       {(user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && (
                         <Link
@@ -142,13 +148,13 @@ export function Navbar({ user }: NavbarProps) {
                           className="flex items-center gap-2.5 px-3 py-2 text-sm text-surface-700 hover:bg-surface-50"
                           onClick={() => setUserMenuOpen(false)}
                         >
-                          <Settings size={15} /> Admin
+                          <Settings size={15} /> {L.admin}
                         </Link>
                       )}
                       <div className="border-t border-surface-100 mt-1" />
                       <form action={logoutAction}>
                         <button type="submit" className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-danger-600 hover:bg-danger-50">
-                          <LogOut size={15} /> Sign out
+                          <LogOut size={15} /> {L.signOut}
                         </button>
                       </form>
                     </div>
@@ -157,8 +163,8 @@ export function Navbar({ user }: NavbarProps) {
               </div>
             ) : (
               <>
-                <Link href="/auth/login" className={buttonClass({variant: 'ghost', size: 'sm'})}>Sign in</Link>
-                <Link href="/auth/register" className={buttonClass({size: 'sm'})}>Get started</Link>
+                <Link href="/auth/login" className={buttonClass({variant: 'ghost', size: 'sm'})}>{L.signIn}</Link>
+                <Link href="/auth/register" className={buttonClass({size: 'sm'})}>{L.getStarted}</Link>
               </>
             )}
           </div>
@@ -167,7 +173,7 @@ export function Navbar({ user }: NavbarProps) {
           <button
             className="md:hidden p-2 rounded-lg hover:bg-surface-100"
             onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label="Toggle menu"
+            aria-label={L.menu}
           >
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
@@ -191,19 +197,19 @@ export function Navbar({ user }: NavbarProps) {
             <div className="pt-2 border-t border-surface-100 flex flex-col gap-2">
               {user ? (
                 <>
-                  <Link href="/dashboard" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>Dashboard</Link>
-                  <Link href="/applications" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>My applications</Link>
-                  <Link href="/saved" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>Saved</Link>
-                  <Link href="/profile" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>My profile</Link>
-                  <Link href="/account/security" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>Account and security</Link>
-                  <Link href="/account/billing" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>Plan and billing</Link>
-                  <Link href="/organizations" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>My organisations</Link>
-                  <form action={logoutAction}><button type="submit" className="block w-full text-left px-3 py-2 text-sm text-danger-600">Sign out</button></form>
+                  <Link href="/dashboard" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>{L.dashboard}</Link>
+                  <Link href="/applications" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>{L.applications}</Link>
+                  <Link href="/saved" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>{L.saved}</Link>
+                  <Link href="/profile" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>{L.profile}</Link>
+                  <Link href="/account/security" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>{L.security}</Link>
+                  <Link href="/account/billing" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>{L.billing}</Link>
+                  <Link href="/organizations" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>{L.organisations}</Link>
+                  <form action={logoutAction}><button type="submit" className="block w-full text-left px-3 py-2 text-sm text-danger-600">{L.signOut}</button></form>
                 </>
               ) : (
                 <>
-                  <Link href="/auth/login" onClick={() => setMobileOpen(false)} className={buttonClass({ variant: 'secondary', size: 'sm' }, 'w-full')}>Sign in</Link>
-                  <Link href="/auth/register" onClick={() => setMobileOpen(false)} className={buttonClass({ size: 'sm' }, 'w-full')}>Get started</Link>
+                  <Link href="/auth/login" onClick={() => setMobileOpen(false)} className={buttonClass({ variant: 'secondary', size: 'sm' }, 'w-full')}>{L.signIn}</Link>
+                  <Link href="/auth/register" onClick={() => setMobileOpen(false)} className={buttonClass({ size: 'sm' }, 'w-full')}>{L.getStarted}</Link>
                 </>
               )}
             </div>

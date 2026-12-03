@@ -1,23 +1,29 @@
 import Link from 'next/link'
 import { Globe } from 'lucide-react'
+import { messages } from '@/lib/i18n'
+import { getLocale } from '@/lib/locale'
+import { LanguageSwitcher } from './LanguageSwitcher'
 
-export function Footer() {
+export async function Footer() {
   const year = new Date().getFullYear()
+  const locale = await getLocale()
+  const f = messages('footer', locale)
+  const n = messages('nav', locale)
 
   const links = {
-    Platform: [
-      { href: '/opportunities', label: 'Browse Opportunities' },
-      { href: '/opportunities?category=scholarships', label: 'Scholarships' },
-      { href: '/opportunities?category=fellowships', label: 'Fellowships' },
-      { href: '/opportunities?category=internships', label: 'Internships' },
-      { href: '/opportunities?isFullyFunded=true', label: 'Fully Funded' },
+    [f.platform]: [
+      { href: '/opportunities', label: f.browse },
+      { href: '/opportunities?category=scholarships', label: n.scholarships },
+      { href: '/opportunities?category=fellowships', label: n.fellowships },
+      { href: '/opportunities?category=internships', label: n.internships },
+      { href: '/opportunities?isFullyFunded=true', label: f.fullyFunded },
     ],
-    Account: [
-      { href: '/auth/register', label: 'Create an account' },
-      { href: '/auth/login', label: 'Sign in' },
-      { href: '/dashboard', label: 'Dashboard' },
-      { href: '/submit', label: 'Submit an opportunity' },
-      { href: '/pricing', label: 'Pricing' },
+    [f.account]: [
+      { href: '/auth/register', label: f.createAccount },
+      { href: '/auth/login', label: n.signIn },
+      { href: '/dashboard', label: n.dashboard },
+      { href: '/submit', label: f.submit },
+      { href: '/pricing', label: f.pricing },
     ],
   }
 
@@ -36,11 +42,10 @@ export function Footer() {
               </span>
             </Link>
             <p className="text-sm leading-relaxed mb-5 max-w-xs">
-              Connecting ambitious people worldwide with scholarships, fellowships, grants, 
-              internships, and opportunities that match their goals.
+              {f.tagline}
             </p>
             <p className="text-xs font-medium text-surface-300 mb-3">
-              Your World. Your Opportunities.
+              {f.slogan}
             </p>
           </div>
 
@@ -66,12 +71,14 @@ export function Footer() {
           ))}
         </div>
 
+        {locale !== 'en' && <p className="mt-10 text-xs text-surface-400" lang={locale}>{f.draftNote}</p>}
         <div className="border-t border-surface-800 mt-12 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <LanguageSwitcher locale={locale} label={f.language} />
           <p className="text-xs">
-            © {year} Globetunity. All rights reserved.
+            © {year} Globetunity. {f.rights}
           </p>
           <p className="text-xs">
-            Built for{' '}
+            {f.builtFor}{' '}
             <span className="text-brand-400 font-medium">Kiroween 2026</span>
           </p>
         </div>
