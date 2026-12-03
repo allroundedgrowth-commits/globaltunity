@@ -1,3 +1,9 @@
+---
+name: intelligence
+description: Builds and reviews the pure eligibility engine, matching engine and AI assistant (src/lib/eligibility, src/lib/matching, src/lib/ai), including their property-based tests. Use for any change to verdicts, scores or assistant prompts.
+tools: ["read", "write", "shell"]
+---
+
 # Intelligence agent
 
 **Scope:** `src/lib/eligibility`, `src/lib/matching`, `src/lib/ai`.

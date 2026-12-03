@@ -5,6 +5,7 @@ import prisma from '@/lib/db/client'
 import { requireAdmin } from '@/lib/auth/guards'
 import { AppError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
+import { safeFetch } from '@/lib/ingest/safe-fetch'
 import { checkFeedUrl, fetchFeed, parseFeed } from '@/lib/ingest/feeds'
 
 const feedInput = z.object({
@@ -34,7 +35,7 @@ export async function addFeed(raw: unknown) {
 }
 
 /** Fetches one feed and queues items it has not seen. Returns how many are new. */
-export async function refreshFeed(id: string, http: typeof fetch = fetch, now = new Date()) {
+export async function refreshFeed(id: string, http: typeof fetch = safeFetch, now = new Date()) {
   const f = await prisma.feedSource.findUnique({ where: { id } })
   if (!f) throw new AppError('NOT_FOUND', 'Feed not found')
   try {
@@ -59,7 +60,7 @@ export async function refreshFeedAsAdmin(id: string) {
 }
 
 /** Daily job: refresh every enabled feed, one at a time. */
-export async function refreshAllFeeds(http: typeof fetch = fetch) {
+export async function refreshAllFeeds(http: typeof fetch = safeFetch) {
   const feeds = await prisma.feedSource.findMany({ where: { enabled: true }, select: { id: true }, take: 50 })
   let added = 0, failed = 0
   for (const f of feeds) {

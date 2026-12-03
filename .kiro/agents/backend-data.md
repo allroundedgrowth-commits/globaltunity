@@ -1,3 +1,9 @@
+---
+name: backend-data
+description: Builds and reviews server code for Globetunity: services, database access, auth, imports, Prisma schema and API routes. Use for changes under src/lib/services, src/lib/db, src/lib/auth, src/lib/ingest, prisma/ or src/app/api.
+tools: ["read", "write", "shell"]
+---
+
 # Backend and data agent
 
 **Scope:** `src/lib/services`, `src/lib/db`, `src/lib/auth`, `src/lib/ingest`, `prisma/`, `src/app/api`.

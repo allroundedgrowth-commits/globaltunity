@@ -8,7 +8,7 @@ import { checkLinksAsAdmin, markStillCorrect } from '@/lib/services/curation'
 
 type R = { ok: true; message: string } | { ok: false; error: string }
 
-export async function markStillCorrectAction(id: string, raw: unknown): Promise<R> {
+export async function markStillCorrectAction(id: unknown, raw: unknown): Promise<R> {
   try {
     // No revalidatePath: it would refresh the desk and remove the item with its confirmation.
     // The desk renders fresh on every load (force-dynamic).

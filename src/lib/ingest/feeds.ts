@@ -1,6 +1,7 @@
 // RSS 2.0, RSS 1.0 and Atom parsing, and a cautious fetcher. Pure parsing is unit tested.
 
 import { XMLParser } from 'fast-xml-parser'
+import { safeFetch } from './safe-fetch'
 
 export interface ParsedFeedItem {
   guid: string
@@ -75,7 +76,10 @@ export function parseFeed(xml: string): ParsedFeedItem[] {
   return out
 }
 
-/** Rejects non-https URLs and hosts that point inside a private network by name or IP literal. */
+/**
+ * Rejects non-https URLs, other ports, and hosts that name a private network or are IP literals.
+ * The IP each connection really uses is checked again by safeFetch (safe-fetch.ts).
+ */
 export function checkFeedUrl(raw: string): URL {
   let u: URL
   try {
@@ -85,7 +89,9 @@ export function checkFeedUrl(raw: string): URL {
   }
   if (u.protocol !== 'https:') throw new Error('Feed addresses must use https://')
   if (u.username || u.password) throw new Error('Feed addresses must not contain a username or password')
-  const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '')
+  if (u.port && u.port !== '443') throw new Error('Feed addresses must use the standard https port')
+  // A trailing dot ("localhost.") names the same host; strip it before the name checks.
+  const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '')
   const privateName = h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.internal') || !h.includes('.')
   const ipv4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(h)
   const ipv6 = h.includes(':')
@@ -96,7 +102,7 @@ export function checkFeedUrl(raw: string): URL {
 const MAX_BYTES = 1024 * 1024
 
 /** Fetches a feed: https only, up to 3 checked redirects, 10-second timeout, 1 MB cap. */
-export async function fetchFeed(url: string, http: typeof fetch = fetch): Promise<string> {
+export async function fetchFeed(url: string, http: typeof fetch = safeFetch): Promise<string> {
   let current = checkFeedUrl(url)
   for (let hop = 0; hop < 4; hop++) {
     const res = await http(current, { redirect: 'manual', signal: AbortSignal.timeout(10_000), headers: { Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9' }, cache: 'no-store' })

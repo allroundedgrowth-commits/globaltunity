@@ -146,3 +146,18 @@ This file records actual usage for the Kiroween submission. Entries are added on
 - Running the desk against real sites found one TLS certificate failure (NASA's application link). It's recorded as "could not confirm", which is the intended result.
 - Tests: 225 Vitest (12 new), 47 Playwright (1 new, with axe).
 - Vercel preview builds of branches failed because AUTH_SECRET is set for Production only. Previews would also run a branch's migrations against the shared database, so vercel.json now deploys main only; CI tests every pull request.
+
+## 2026-12-03 (custom agents)
+- Turned the four role briefs in `.kiro/agents` into Kiro custom agents. Each is Markdown with `name`, `description` and `tools` front matter, following kiro.dev's custom agent docs, and the body is the system prompt. `qa-security` is read-only (`read`, `shell`) and has step-by-step review instructions. The old README moved to `docs/AGENTS.md`, because any `.md` file in `.kiro/agents` is read as an agent.
+- Kiro Web loads project agents from the repository when a session starts, so this session couldn't call the new agent by name ("not found in registry"). To use it now, its exact file was run as a general sub-agent's instructions, to review the curation desk change (PR #19).
+- The review ran typecheck, lint and the changed tests, read every changed file, and found three real problems:
+  1. The link checker could reach internal addresses through a DNS name such as `127.0.0.1.nip.io`, a trailing dot (`localhost.`), or another port. It only checked the host name as text.
+  2. The "last 7 days" counts double-counted approved submissions and counted category edits as listing edits.
+  3. "Still correct" overwrote who had originally verified a listing, against spec 14 R2.2. The test had hidden this by leaving that field out of its comparison.
+- Fixed all three in PR #21:
+  - a `safeFetch` that checks the resolved IP inside the connection's own DNS lookup, so the checked address is the one used;
+  - only port 443 allowed, and trailing dots stripped;
+  - corrected counts;
+  - `verifiedBy` left unchanged, with the source page recorded in the audit entry.
+  New tests cover each. A live run refused `127.0.0.1.nip.io` and still checked chevening.org. Also took two of the review's smaller notes: the old search entries are now deleted before the slow link check, and the listing id is validated with Zod.
+- Tests: 231 Vitest, 47 Playwright.

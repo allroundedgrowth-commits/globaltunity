@@ -1,6 +1,7 @@
 // Link health for listing URLs (spec 14 R3). Only public https hosts are requested, on every hop.
 
 import { checkFeedUrl } from './feeds'
+import { safeFetch } from './safe-fetch'
 
 export type LinkStatus = 'OK' | 'BROKEN' | 'UNSURE'
 export interface LinkResult {
@@ -43,6 +44,7 @@ async function follow(start: URL, method: 'HEAD' | 'GET', http: typeof fetch): P
 function networkError(e: unknown): LinkResult {
   const err = e as { name?: string; message?: string; cause?: { code?: string } }
   const code = err?.cause?.code ?? ''
+  if (code === 'EPRIVATEADDR') return { status: 'UNSURE', note: 'Not checked: the address resolves to a private network' }
   if (code === 'ENOTFOUND' || code === 'EAI_NONAME') return { status: 'BROKEN', note: 'Host not found' }
   if (err?.name === 'TimeoutError' || err?.name === 'AbortError') return { status: 'UNSURE', note: 'No reply within 6 seconds' }
   if (/redirects/.test(err?.message ?? '')) return { status: 'UNSURE', note: 'Too many redirects' }
@@ -50,7 +52,7 @@ function networkError(e: unknown): LinkResult {
   return { status: 'UNSURE', note: `Could not connect${code ? ` (${code})` : ''}` }
 }
 
-export async function classifyLink(raw: string, http: typeof fetch = fetch): Promise<LinkResult> {
+export async function classifyLink(raw: string, http: typeof fetch = safeFetch): Promise<LinkResult> {
   let url: URL
   try {
     url = checkFeedUrl(raw)

@@ -30,9 +30,10 @@ export async function GET(req: Request) {
   const reminders = await sendDeadlineReminders()
   const billing = await resyncDueSubscriptions()
   const feeds = await refreshAllFeeds()
+  // Prune first: the link check is the slowest step and must not stop the 90-day deletion.
+  const searchMissesPruned = await pruneSearchMisses()
   // Test servers set LINK_CHECKS=off so test runs never contact real websites.
   const links = process.env.LINK_CHECKS === 'off' ? { skipped: true } : await checkLinks({ limit: 60, budgetMs: 90_000 })
-  const searchMissesPruned = await pruneSearchMisses()
   logger.info('cron daily', { expired: expired.length, pruned, reminders, billing, feeds, links, searchMissesPruned })
   return NextResponse.json({ expired: expired.length, pruned, reminders, billing, feeds, links, searchMissesPruned })
 }

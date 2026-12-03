@@ -6,6 +6,7 @@ import prisma from '@/lib/db/client'
 import { requireAdmin } from '@/lib/auth/guards'
 import { AppError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
+import { safeFetch } from '@/lib/ingest/safe-fetch'
 import { classifyLink, combine } from '@/lib/ingest/links'
 
 const DAY = 86_400_000
@@ -92,18 +93,21 @@ export async function curationQueues(now = new Date()) {
 const recheckInput = z.object({ confirm: z.literal(true, { error: 'Tick the box to confirm you read the official page today' }) })
 
 /** "Checked the official page today; nothing changed." Changes only the check dates (spec 14 R2). */
-export async function markStillCorrect(id: string, raw: unknown, now = new Date()) {
+export async function markStillCorrect(id: unknown, raw: unknown, now = new Date()) {
   const admin = await requireAdmin()
+  const idp = z.string().min(1).max(40).safeParse(id)
+  if (!idp.success) throw new AppError('NOT_FOUND', 'Opportunity not found')
   const p = recheckInput.safeParse(raw)
   if (!p.success) throw new AppError('VALIDATION', p.error.issues[0].message)
-  const o = await prisma.opportunity.findUnique({ where: { id }, select: { status: true, verificationStatus: true, sourceUrl: true, officialUrl: true } })
+  const o = await prisma.opportunity.findUnique({ where: { id: idp.data }, select: { status: true, verificationStatus: true, sourceUrl: true, officialUrl: true } })
   if (!o) throw new AppError('NOT_FOUND', 'Opportunity not found')
   if (o.status !== 'ACTIVE') throw new AppError('VALIDATION', 'Only active listings can be re-checked')
   if (!o.sourceUrl && !o.officialUrl) throw new AppError('VALIDATION', 'This listing has no source page. Add one in the editor first.')
   const verified = o.verificationStatus === 'VERIFIED'
+  // verifiedBy keeps the original verifier; the audit entry records who re-checked and which page.
   await prisma.$transaction([
-    prisma.opportunity.update({ where: { id }, data: { sourceCheckedAt: now, ...(verified ? { lastVerifiedAt: now, verifiedBy: admin.id } : {}) } }),
-    prisma.auditLog.create({ data: { actorId: admin.id, action: 'RECHECK', entity: 'Opportunity', entityId: id, diff: JSON.stringify({ unchanged: true, renewedVerification: verified }) } }),
+    prisma.opportunity.update({ where: { id: idp.data }, data: { sourceCheckedAt: now, ...(verified ? { lastVerifiedAt: now } : {}) } }),
+    prisma.auditLog.create({ data: { actorId: admin.id, action: 'RECHECK', entity: 'Opportunity', entityId: idp.data, diff: JSON.stringify({ unchanged: true, renewedVerification: verified, sourceUrl: o.sourceUrl ?? o.officialUrl }) } }),
   ])
   return { renewedVerification: verified }
 }
@@ -113,7 +117,7 @@ export async function markStillCorrect(id: string, raw: unknown, now = new Date(
  * Stops starting new checks after `budgetMs` so the request stays within its time limit.
  */
 export async function checkLinks(opts: { limit?: number; http?: typeof fetch; now?: Date; budgetMs?: number; concurrency?: number } = {}) {
-  const { limit = 60, http = fetch, now = new Date(), budgetMs = 90_000, concurrency = 5 } = opts
+  const { limit = 60, http = safeFetch, now = new Date(), budgetMs = 90_000, concurrency = 5 } = opts
   const started = Date.now()
   const rows = await prisma.opportunity.findMany({
     where: { status: 'ACTIVE' },
@@ -187,20 +191,21 @@ export async function demandAndCoverage(now = new Date()) {
   return { misses: misses.map((m) => ({ query: m.query, count: m.count, lastSeenAt: m.lastSeenAt })), topDemand, coverage }
 }
 
-const WORK_ACTIONS = ['VERIFY', 'RECHECK', 'CREATE', 'UPDATE', 'SUBMISSION_APPROVED', 'IMPORT_CREATE', 'IMPORT_UPDATE']
+// Listing actions only. Approved submissions are counted through the IMPORT_CREATE they produce.
+const WORK_ACTIONS = ['VERIFY', 'RECHECK', 'CREATE', 'UPDATE', 'IMPORT_CREATE', 'IMPORT_UPDATE']
 
 export async function recentWork(now = new Date()) {
   await requireAdmin()
   const since = new Date(now.getTime() - 7 * DAY)
   const [grouped, latest] = await Promise.all([
-    prisma.auditLog.groupBy({ by: ['action'], where: { createdAt: { gte: since }, action: { in: WORK_ACTIONS } }, _count: true }),
+    prisma.auditLog.groupBy({ by: ['action'], where: { createdAt: { gte: since }, entity: 'Opportunity', action: { in: WORK_ACTIONS } }, _count: true }),
     prisma.auditLog.findMany({ where: { entity: 'Opportunity' }, orderBy: { createdAt: 'desc' }, take: 10 }),
   ])
   const actors = await prisma.user.findMany({ where: { id: { in: latest.map((l) => l.actorId).filter((x): x is string => !!x) } }, select: { id: true, email: true } })
   const titles = await prisma.opportunity.findMany({ where: { id: { in: latest.map((l) => l.entityId) } }, select: { id: true, title: true } })
   const count = (a: string) => grouped.find((g) => g.action === a)?._count ?? 0
   return {
-    week: { verified: count('VERIFY'), rechecked: count('RECHECK'), added: count('CREATE') + count('SUBMISSION_APPROVED') + count('IMPORT_CREATE'), edited: count('UPDATE') + count('IMPORT_UPDATE') },
+    week: { verified: count('VERIFY'), rechecked: count('RECHECK'), added: count('CREATE') + count('IMPORT_CREATE'), edited: count('UPDATE') + count('IMPORT_UPDATE') },
     latest: latest.map((l) => ({
       id: l.id, action: l.action, at: l.createdAt, entityId: l.entityId,
       title: titles.find((t) => t.id === l.entityId)?.title ?? 'Deleted listing',
