@@ -7,7 +7,6 @@ import { checkLinksAction, markStillCorrectAction } from '@/lib/curation/actions
 
 /** "I read the official page today and nothing changed." Needs the box ticked (spec 14 R2.1). */
 export function StillCorrect({ id, title }: { id: string; title: string }) {
-  const router = useRouter()
   const [confirm, setConfirm] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [pending, start] = useTransition()
@@ -21,8 +20,9 @@ export function StillCorrect({ id, title }: { id: string; title: string }) {
       <Button size="sm" variant="secondary" disabled={!confirm} loading={pending} aria-label={`Mark ${title} as still correct`}
         onClick={() => start(async () => {
           const r = await markStillCorrectAction(id, { confirm })
+          // No refresh here: the item would leave the queue and take this confirmation with it.
+          // The queue is up to date the next time the desk loads.
           setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error })
-          if (r.ok) router.refresh()
         })}>Still correct</Button>
       {msg && !msg.ok && <p role="alert" className="text-xs text-danger-600 w-full">{msg.text}</p>}
     </div>

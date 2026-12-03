@@ -43,4 +43,7 @@ test('curation desk: queues, still-correct re-check, no-result searches', async 
   const row = await prisma.opportunity.findUniqueOrThrow({ where: { slug: SLUG } })
   expect(Date.now() - row.sourceCheckedAt!.getTime()).toBeLessThan(60_000)
   expect(row.verificationStatus).toBe('VERIFIED')
+  // On the next load it has left the re-check queue.
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Re-check due' }).getByRole('link', { name: 'E2E Curation Scholarship', exact: true })).toHaveCount(0)
 })

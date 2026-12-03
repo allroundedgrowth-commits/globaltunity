@@ -10,8 +10,9 @@ type R = { ok: true; message: string } | { ok: false; error: string }
 
 export async function markStillCorrectAction(id: string, raw: unknown): Promise<R> {
   try {
+    // No revalidatePath: it would refresh the desk and remove the item with its confirmation.
+    // The desk renders fresh on every load (force-dynamic).
     const r = await markStillCorrect(id, raw)
-    revalidatePath('/admin')
     return { ok: true, message: r.renewedVerification ? 'Re-checked. Verification renewed for today.' : 'Re-checked. Still awaiting verification.' }
   } catch (e) {
     if (e instanceof AppError) return { ok: false, error: e.message }
