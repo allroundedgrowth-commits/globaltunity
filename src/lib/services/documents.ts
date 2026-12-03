@@ -6,10 +6,10 @@ import prisma from '@/lib/db/client'
 import { AppError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { getFileStore, type FileStore } from '@/lib/storage'
+import { entitlementsFor } from '@/lib/entitlements'
 
 export const MAX_BYTES = 4 * 1024 * 1024 // Vercel functions accept request bodies up to 4.5 MB
 export const MAX_PER_APPLICATION = 10
-export const MAX_PER_USER_BYTES = 50 * 1024 * 1024
 
 /** Extension -> content type, with the file signature each must start with. */
 const TYPES: Record<string, { type: string; magic?: number[][] }> = {
@@ -75,12 +75,16 @@ export async function uploadDocument(userId: string, applicationId: string, file
 
   const app = await prisma.application.findFirst({ where: { id: applicationId, userId }, select: { id: true } })
   if (!app) throw new AppError('NOT_FOUND', 'Application not found')
-  const [count, used] = await Promise.all([
+  const [count, used, owner] = await Promise.all([
     prisma.applicationDocument.count({ where: { applicationId } }),
     prisma.applicationDocument.aggregate({ where: { userId }, _sum: { size: true } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { plan: true } }),
   ])
   if (count >= MAX_PER_APPLICATION) throw new AppError('VALIDATION', `An application can have up to ${MAX_PER_APPLICATION} documents`)
-  if ((used._sum.size ?? 0) + file.bytes.byteLength > MAX_PER_USER_BYTES) throw new AppError('VALIDATION', 'You have used your 50 MB of document storage. Delete some files first.')
+  const quota = entitlementsFor(owner?.plan).documentStorageBytes
+  if ((used._sum.size ?? 0) + file.bytes.byteLength > quota) {
+    throw new AppError('VALIDATION', `You have used your ${Math.round(quota / 1024 / 1024)} MB of document storage. Delete some files first${owner?.plan === 'PRO' ? '' : ', or upgrade to Pro for more'}.`)
+  }
 
   const storageKey = `documents/${userId}/${applicationId}/${randomUUID()}`
   await s.put(storageKey, file.bytes, contentType)

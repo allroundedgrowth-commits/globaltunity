@@ -12,8 +12,8 @@ const csp = [
   "connect-src 'self'",
   "frame-ancestors 'none'",
   "base-uri 'self'",
-  // Google sign-in redirects the form submission to Google's consent page.
-  "form-action 'self' https://accounts.google.com",
+  // Google sign-in and Paystack checkout redirect the form submission to their own pages.
+  "form-action 'self' https://accounts.google.com https://checkout.paystack.com https://paystack.com",
   "object-src 'none'",
 ].join('; ')
 

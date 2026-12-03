@@ -96,3 +96,8 @@ This file records actual usage for the Kiroween submission. Entries are added on
   - Confirmation links need a click, because mail scanners open links.
 - A browser test found that revoked sessions crashed signed-in pages. Pages render alongside their layout, and middleware can't see revocations. Added `pageSession()` to each page.
 - Tests: 187 Vitest (15 new integration tests), 41 Playwright, all passing.
+
+## 2026-12-03 (Pro with Paystack)
+- The owner said Stripe doesn't work in Kenya. Checked Paystack's documentation: it accepts Kenyan businesses, can pay out in US dollars, and has a subscriptions API, but M-PESA can't be used for recurring payments. Built Pro on Paystack.
+- Pro gives 500 saved listings, effectively unlimited tracked applications, 120 assistant questions an hour, and 500 MB of documents. The pricing page lists features from the same limits the app enforces, and reads the price from the Paystack plan.
+- Webhooks only trigger a re-read from Paystack's API. Integration tests cover a replayed "subscription.create" after cancellation and confirm it can't bring Pro back.

@@ -24,6 +24,8 @@ const schema = z
     AUTH_GOOGLE_SECRET: z.string().optional().transform((s) => s || undefined),
     BLOB_READ_WRITE_TOKEN: z.string().optional().transform((s) => s || undefined),
     BLOB_STORE_ID: z.string().optional().transform((s) => s || undefined),
+    PAYSTACK_SECRET_KEY: z.string().optional().transform((s) => s || undefined),
+    PAYSTACK_PLAN_CODE: z.string().optional().transform((s) => s || undefined),
   })
   .superRefine((e, ctx) => {
     if (e.RATE_LIMIT_SCALE !== 1 && !isLocal(e.NEXT_PUBLIC_APP_URL)) {
@@ -34,6 +36,9 @@ const schema = z
     }
     if (!!e.RESEND_API_KEY !== !!e.EMAIL_FROM) {
       ctx.addIssue({ code: 'custom', path: ['EMAIL_FROM'], message: 'Set RESEND_API_KEY and EMAIL_FROM together' })
+    }
+    if (!!e.PAYSTACK_SECRET_KEY !== !!e.PAYSTACK_PLAN_CODE) {
+      ctx.addIssue({ code: 'custom', path: ['PAYSTACK_PLAN_CODE'], message: 'Set PAYSTACK_SECRET_KEY and PAYSTACK_PLAN_CODE together' })
     }
     if (!!e.AUTH_GOOGLE_ID !== !!e.AUTH_GOOGLE_SECRET) {
       ctx.addIssue({ code: 'custom', path: ['AUTH_GOOGLE_SECRET'], message: 'Set AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET together' })

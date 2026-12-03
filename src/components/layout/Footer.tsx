@@ -17,6 +17,7 @@ export function Footer() {
       { href: '/auth/login', label: 'Sign in' },
       { href: '/dashboard', label: 'Dashboard' },
       { href: '/submit', label: 'Submit an opportunity' },
+      { href: '/pricing', label: 'Pricing' },
     ],
   }
 

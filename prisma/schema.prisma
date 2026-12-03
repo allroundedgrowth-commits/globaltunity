@@ -45,6 +45,7 @@ model User {
   recentlyViewed RecentlyViewedOpportunity[]
   reminders      ReminderSent[]
   documents      ApplicationDocument[]
+  subscription   Subscription?
 
   @@map("users")
 }
@@ -431,4 +432,24 @@ model EmailOutbox {
 
   @@index([to, createdAt])
   @@map("email_outbox")
+}
+
+/// Paid plan (Pro) through Paystack. The row mirrors Paystack's subscription; Paystack is the
+/// source of truth, and every webhook re-reads the subscription from Paystack's API.
+model Subscription {
+  id               String    @id @default(cuid())
+  userId           String    @unique
+  provider         String    @default("paystack")
+  customerCode     String?
+  subscriptionCode String?   @unique
+  emailToken       String? // Paystack needs it to cancel a subscription
+  planCode         String
+  status           String // pending | active | non-renewing | attention | cancelled | complete
+  currentPeriodEnd DateTime? // Paystack next_payment_date
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
 }

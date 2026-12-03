@@ -71,7 +71,7 @@ export function ApplicationDocuments({ applicationId, documents, enabled, accept
           <input id="doc-file" ref={input} type="file" accept={accept} className="block w-full text-sm text-surface-700 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-brand-700"
             aria-describedby="doc-hint" disabled={pending}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) start(() => upload(f)) }} />
-          <p id="doc-hint" className="mt-1 text-xs text-surface-500">PDF, Word, OpenDocument, text, PNG or JPEG. Up to 4 MB each, 10 per application, 50 MB in total.</p>
+          <p id="doc-hint" className="mt-1 text-xs text-surface-500">PDF, Word, OpenDocument, text, PNG or JPEG. Up to 4 MB each and 10 per application.</p>
           {pending && <p className="mt-2 text-sm text-surface-600">Working…</p>}
         </div>
       ) : (

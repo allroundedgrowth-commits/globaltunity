@@ -30,6 +30,7 @@ Later optimisation, not required: convert list columns to `String[]` with GIN in
 | `EMAIL_OUTBOX` | never | Test only; refused unless the app URL is localhost |
 | `TRUST_PROXY` | recommended off Vercel | `true` only behind a proxy that overwrites `X-Forwarded-For`; defaults to true on Vercel |
 | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | no | Turns on "Continue with Google". Create an OAuth client (Web application) in Google Cloud Console → APIs & Services → Credentials. Authorised redirect URI: `https://<your-domain>/api/auth/callback/google`. Set both or neither. |
+| `PAYSTACK_SECRET_KEY`, `PAYSTACK_PLAN_CODE` | no | Turns on Pro payments. See "Pro payments (Paystack)" below. Set both or neither. |
 | Vercel Blob (private store) | no | Turns on document uploads. Vercel → Storage → Create → Blob → access **Private**, connect it to the project. Vercel adds `BLOB_STORE_ID` (or set `BLOB_READ_WRITE_TOKEN`). Without it, the upload panel says uploads are not set up. |
 | `OPENAI_API_KEY`, `AI_MODEL` | no | Without a key the assistant answers from stored data only |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | for first seed | Production seed refuses to run without them |
@@ -91,3 +92,14 @@ Configure the email provider. Remaining limits are listed in `docs/SECURITY_REVI
 ## Not done
 
 Not deployed yet: the steps above need your Vercel account.
+
+## Pro payments (Paystack)
+
+Stripe does not accept Kenyan businesses; Paystack does, and Kenyan businesses can be paid out in US dollars (Paystack support article "Can I accept payments in US Dollars"). Recurring payments are by card only: Paystack does not support M-PESA for subscriptions.
+
+1. Create a Paystack account at paystack.com and complete business verification. To charge in US dollars, ask Paystack to enable USD for your business; otherwise use KES.
+2. Paystack Dashboard → Plans → Create plan: name "Globetunity Pro", amount 5, currency USD (or the KES equivalent), interval Monthly. Copy the plan code (`PLN_…`).
+3. Paystack Dashboard → Settings → API Keys & Webhooks: copy the secret key (`sk_live_…`, or `sk_test_…` to try it first), and set the webhook URL to `https://<your-domain>/api/webhooks/paystack`.
+4. In Vercel set `PAYSTACK_SECRET_KEY` and `PAYSTACK_PLAN_CODE`, then redeploy.
+
+The price shown on `/pricing` is read from the Paystack plan, so change it in Paystack, not in code. Pro limits are in `src/lib/entitlements.ts`.

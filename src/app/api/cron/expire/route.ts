@@ -5,6 +5,7 @@ import { markExpired } from '@/lib/db/opportunities'
 import { pruneCounters } from '@/lib/db/rate-limit'
 import { logger } from '@/lib/logger'
 import { sendDeadlineReminders } from '@/lib/services/reminders'
+import { resyncDueSubscriptions } from '@/lib/services/billing'
 
 export const dynamic = 'force-dynamic'
 // Reminder emails are paced to the email provider's rate limit.
@@ -25,6 +26,7 @@ export async function GET(req: Request) {
   const expired = await markExpired()
   const pruned = await pruneCounters()
   const reminders = await sendDeadlineReminders()
-  logger.info('cron daily', { expired: expired.length, pruned, reminders })
-  return NextResponse.json({ expired: expired.length, pruned, reminders })
+  const billing = await resyncDueSubscriptions()
+  logger.info('cron daily', { expired: expired.length, pruned, reminders, billing })
+  return NextResponse.json({ expired: expired.length, pruned, reminders, billing })
 }
