@@ -145,3 +145,4 @@ This file records actual usage for the Kiroween submission. Entries are added on
   - link checks reuse the feed address guard on every redirect.
 - Running the desk against real sites found one TLS certificate failure (NASA's application link). It's recorded as "could not confirm", which is the intended result.
 - Tests: 225 Vitest (12 new), 47 Playwright (1 new, with axe).
+- Vercel preview builds of branches failed because AUTH_SECRET is set for Production only. Previews would also run a branch's migrations against the shared database, so vercel.json now deploys main only; CI tests every pull request.
