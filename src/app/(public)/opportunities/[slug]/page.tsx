@@ -18,6 +18,7 @@ import { findApplicationFor } from '@/lib/db/applications'
 import { calculateMatch } from '@/lib/matching/engine'
 import { formatCurrency } from '@/lib/utils/format'
 import { UsdEquivalent } from '@/components/opportunities/UsdEquivalent'
+import { postedBy } from '@/lib/services/organizations'
 import { getCountryName } from '@/lib/utils/countries'
 import { EDUCATION_LEVEL_LABELS, FUNDING_TYPE_LABELS, VERIFICATION_LABELS, type OpportunityWithCategory } from '@/types'
 
@@ -73,6 +74,7 @@ export default async function OpportunityDetailPage({ params }: Props) {
   const { slug } = await params
   const [o, session] = await Promise.all([getOpportunityBySlug(slug), auth()])
   if (!o || o.status === 'DRAFT' || o.status === 'ARCHIVED') notFound()
+  const org = await postedBy(o.id)
 
   const userId = session?.user?.id
   const [profile, savedIds, existingApp] = userId
@@ -226,6 +228,12 @@ export default async function OpportunityDetailPage({ params }: Props) {
             <div className="card p-5 text-sm space-y-2">
               <Badge variant="neutral" size="sm">{o.category.name}</Badge>
               <p className="text-surface-600">Provider: <span className="text-surface-800">{o.providerName}</span></p>
+              {org && (
+                <p className="text-surface-600">Posted by{' '}
+                  <Link href={`/organizations/${org.slug}`} className="text-brand-600 hover:underline">{org.name}</Link>
+                  {org.verifiedAt ? ' (verified organisation)' : ' (organisation not verified)'}
+                </p>
+              )}
             </div>
           </aside>
         </div>

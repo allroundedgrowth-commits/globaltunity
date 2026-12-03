@@ -10,8 +10,12 @@ import { rateLimit } from '@/lib/rate-limit'
 import { opportunityInputSchema } from '@/lib/ingest/schema'
 import { importOpportunities } from '@/lib/ingest/import'
 import { ArraySource } from '@/lib/ingest/json-file-source'
+import { organizationForSubmission } from './organizations'
 
-const meta = z.object({ submitterRole: z.string().trim().max(100).optional().transform((s) => s || null) })
+const meta = z.object({
+  submitterRole: z.string().trim().max(100).optional().transform((s) => s || null),
+  organizationId: z.string().max(40).optional().transform((s) => s || null),
+})
 
 export async function submitOpportunity(raw: unknown, rawMeta: unknown) {
   const user = await requireUser()
@@ -21,8 +25,10 @@ export async function submitOpportunity(raw: unknown, rawMeta: unknown) {
   const parsed = opportunityInputSchema.safeParse(input)
   if (!parsed.success) return { ok: false as const, errors: Object.fromEntries(parsed.error.issues.map((i) => [i.path.join('.') || '_', i.message])) }
   const m = meta.parse(rawMeta ?? {})
+  // Submitting for an organisation requires membership of it.
+  const organizationId = await organizationForSubmission(user.id, m.organizationId)
   const row = await prisma.opportunitySubmission.create({
-    data: { userId: user.id, payload: JSON.stringify(input), title: parsed.data.title, submitterRole: m.submitterRole },
+    data: { userId: user.id, payload: JSON.stringify(input), title: parsed.data.title, submitterRole: m.submitterRole, organizationId },
     select: { id: true },
   })
   return { ok: true as const, id: row.id }
@@ -30,7 +36,7 @@ export async function submitOpportunity(raw: unknown, rawMeta: unknown) {
 
 export async function listSubmissions(status: 'OPEN' | 'APPROVED' | 'REJECTED' = 'OPEN') {
   await requireAdmin()
-  const rows = await prisma.opportunitySubmission.findMany({ where: { status }, orderBy: { createdAt: 'asc' }, include: { user: { select: { email: true } } } })
+  const rows = await prisma.opportunitySubmission.findMany({ where: { status }, orderBy: { createdAt: 'asc' }, include: { user: { select: { email: true } }, organization: { select: { name: true, slug: true, verifiedAt: true } } } })
   return rows.map((r) => ({ ...r, payload: JSON.parse(r.payload) as Record<string, unknown> }))
 }
 
@@ -48,6 +54,7 @@ export async function reviewSubmission(id: string, decision: 'APPROVED' | 'REJEC
     if (r.invalid.length) throw new AppError('VALIDATION', `Cannot publish: ${r.invalid.map((i) => `${i.path}: ${i.message}`).join('; ')}`)
     if (!r.created.length) throw new AppError('CONFLICT', 'A listing with this title and provider already exists. Edit that listing instead.')
     opportunityId = (await prisma.opportunity.findUniqueOrThrow({ where: { slug: r.created[0] }, select: { id: true } })).id
+    if (sub.organizationId) await prisma.opportunity.update({ where: { id: opportunityId }, data: { organizationId: sub.organizationId } })
   }
   await prisma.$transaction([
     prisma.opportunitySubmission.update({ where: { id }, data: { status: decision, reviewNote: n.data, reviewedBy: admin.id, reviewedAt: new Date(), opportunityId } }),

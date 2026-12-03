@@ -101,3 +101,8 @@ This file records actual usage for the Kiroween submission. Entries are added on
 - The owner said Stripe doesn't work in Kenya. Checked Paystack's documentation: it accepts Kenyan businesses, can pay out in US dollars, and has a subscriptions API, but M-PESA can't be used for recurring payments. Built Pro on Paystack.
 - Pro gives 500 saved listings, effectively unlimited tracked applications, 120 assistant questions an hour, and 500 MB of documents. The pricing page lists features from the same limits the app enforces, and reads the price from the Paystack plan.
 - Webhooks only trigger a re-read from Paystack's API. Integration tests cover a replayed "subscription.create" after cancellation and confirm it can't bring Pro back.
+
+## 2026-12-03 (organisation accounts)
+- Organisations: a public page, members (an owner adds people by email), and listing submissions on the organisation's behalf. Submissions still go through admin review, and approved listings show "Posted by".
+- Admins verify organisations. Changing the name or website removes verification. Unverified pages are hidden from search engines, so they can't be used for spam pages.
+- When an owner deletes their account, ownership passes to the longest-standing member. If there are no other members, the organisation is deleted. Listings always stay.

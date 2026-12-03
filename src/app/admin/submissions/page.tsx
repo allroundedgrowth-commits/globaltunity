@@ -27,7 +27,7 @@ export default async function Submissions({ searchParams }: { searchParams: Prom
             <li key={r.id} className="card p-4">
               <div className="flex flex-wrap justify-between gap-2">
                 <h2 className="font-medium text-surface-900">{r.title}</h2>
-                <span className="text-xs text-surface-500">{r.createdAt.toISOString().slice(0, 10)} · {r.user?.email ?? 'deleted user'}{r.submitterRole ? ` · ${r.submitterRole}` : ''}</span>
+                <span className="text-xs text-surface-500">{r.createdAt.toISOString().slice(0, 10)} · {r.user?.email ?? 'deleted user'}{r.submitterRole ? ` · ${r.submitterRole}` : ''}{r.organization ? ` · for ${r.organization.name} (${r.organization.verifiedAt ? 'verified' : 'not verified'})` : ''}</span>
               </div>
               <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-1 mt-3 text-xs">
                 {KEYS.map((k) => <div key={k} className="flex gap-2"><dt className="text-surface-500 w-32 shrink-0">{k}</dt><dd className="text-surface-800 break-all">{show(r.payload[k])}</dd></div>)}
