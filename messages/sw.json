@@ -51,5 +51,60 @@
     "google": "Endelea na Google",
     "googleSignup": "Jisajili kwa Google",
     "or": "au"
+  },
+  "dashboard": {
+    "profileFilled": "Wasifu umejazwa",
+    "saved": "Zilizohifadhiwa",
+    "activeApplications": "Maombi yanayoendelea",
+    "recommended": "Yanayopendekezwa sasa",
+    "nextSteps": "Hatua zinazopendekezwa",
+    "deadlines": "Tarehe za mwisho zijazo (siku 14)",
+    "applications": "Maombi yanayoendelea",
+    "recommendedForYou": "Yanayokufaa",
+    "seeAll": "Tazama yote",
+    "noDeadlines": "Hakuna tarehe za mwisho katika siku 14 zijazo.",
+    "noApplications": "Hakuna maombi yanayoendelea.",
+    "noMatches": "Hakuna fursa wazi inayolingana na wasifu wako.",
+    "improve": "Jaza maelezo moja zaidi ya wasifu ili kuboresha ulinganisho",
+    "add": "Ongeza"
+  },
+  "applications": {
+    "title": "Maombi yangu",
+    "inProgress": "Yanayoendelea",
+    "submitted": "Yaliyowasilishwa",
+    "finished": "Yaliyokamilika",
+    "checklist": "Orodha ya hatua",
+    "deadline": "Tarehe ya mwisho",
+    "notStated": "haijaelezwa",
+    "noApplications": "Hufuatilii maombi yoyote bado.",
+    "emptyHelp": "Fungua fursa na uchague “Fuatilia ombi langu”.",
+    "find": "Tafuta fursa"
+  },
+  "browse": {
+    "title": "Browse opportunities",
+    "keywords": "Keywords",
+    "type": "Type",
+    "allTypes": "All types",
+    "country": "Country you live in",
+    "citizenship": "Citizenship",
+    "any": "Any",
+    "education": "Your education level",
+    "field": "Academic field",
+    "funding": "Funding",
+    "deadline": "Deadline",
+    "format": "Format",
+    "checking": "Checking status",
+    "sort": "Sort by",
+    "apply": "Apply filters",
+    "clear": "Clear all filters",
+    "noResults": "No opportunities match these filters",
+    "results": "opportunities found"
+  },
+  "onboarding": {
+    "start": "Set up your profile to get matched",
+    "finish": "Finish setting up your profile",
+    "profileHelp": "Matches depend on your country, education and experience. Most steps can be skipped.",
+    "startButton": "Start",
+    "continueButton": "Continue"
   }
 }

@@ -100,5 +100,60 @@
     "google": "Continue with Google",
     "googleSignup": "Sign up with Google",
     "or": "or"
+  },
+  "dashboard": {
+    "profileFilled": "Profile filled in",
+    "saved": "Saved",
+    "activeApplications": "Active applications",
+    "recommended": "Recommended now",
+    "nextSteps": "Recommended next steps",
+    "deadlines": "Upcoming deadlines (14 days)",
+    "applications": "Active applications",
+    "recommendedForYou": "Recommended for you",
+    "seeAll": "See all",
+    "noDeadlines": "No deadlines in the next 14 days among your saved and tracked opportunities.",
+    "noApplications": "No active applications. Choose “Track my application” on any listing.",
+    "noMatches": "No open opportunities fit your profile right now.",
+    "improve": "Complete one more profile detail to improve your matches",
+    "add": "Add"
+  },
+  "applications": {
+    "title": "My applications",
+    "inProgress": "In progress",
+    "submitted": "Submitted",
+    "finished": "Finished",
+    "checklist": "Checklist",
+    "deadline": "Deadline",
+    "notStated": "not stated",
+    "noApplications": "You are not tracking any applications yet.",
+    "emptyHelp": "Open an opportunity and choose “Track my application” to get a checklist, with its deadline shown on your dashboard.",
+    "find": "Find opportunities"
+  },
+  "browse": {
+    "title": "Browse opportunities",
+    "keywords": "Keywords",
+    "type": "Type",
+    "allTypes": "All types",
+    "country": "Country you live in",
+    "citizenship": "Citizenship",
+    "any": "Any",
+    "education": "Your education level",
+    "field": "Academic field",
+    "funding": "Funding",
+    "deadline": "Deadline",
+    "format": "Format",
+    "checking": "Checking status",
+    "sort": "Sort by",
+    "apply": "Apply filters",
+    "clear": "Clear all filters",
+    "noResults": "No opportunities match these filters",
+    "results": "opportunities found"
+  },
+  "onboarding": {
+    "start": "Set up your profile to get matched",
+    "finish": "Finish setting up your profile",
+    "profileHelp": "Matches depend on your country, education and experience. Most steps can be skipped.",
+    "startButton": "Start",
+    "continueButton": "Continue"
   }
 }
