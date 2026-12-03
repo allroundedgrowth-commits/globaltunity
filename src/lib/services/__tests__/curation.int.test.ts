@@ -89,10 +89,13 @@ describe('curation desk', () => {
     const after = await prisma.opportunity.findUniqueOrThrow({ where: { id } })
     expect(after.sourceCheckedAt?.getTime()).toBe(NOW.getTime())
     expect(after.lastVerifiedAt?.getTime()).toBe(NOW.getTime())
-    const { sourceCheckedAt: _a, lastVerifiedAt: _b, verifiedBy: _c, updatedAt: _d, ...restAfter } = after
-    const { sourceCheckedAt: _e, lastVerifiedAt: _f, verifiedBy: _g, updatedAt: _h, ...restBefore } = before
+    // Everything else is unchanged, including who originally verified it (spec 14 R2.2).
+    const { sourceCheckedAt: _a, lastVerifiedAt: _b, updatedAt: _d, ...restAfter } = after
+    const { sourceCheckedAt: _e, lastVerifiedAt: _f, updatedAt: _h, ...restBefore } = before
     expect(restAfter).toEqual(restBefore)
-    expect(await prisma.auditLog.count({ where: { entityId: id, action: 'RECHECK', actorId: adminId } })).toBe(1)
+    const entry = await prisma.auditLog.findFirstOrThrow({ where: { entityId: id, action: 'RECHECK', actorId: adminId } })
+    expect(JSON.parse(entry.diff!)).toMatchObject({ unchanged: true, sourceUrl: 'https://example.org/stale/source' })
+    await expect(cur.markStillCorrect(42, { confirm: true })).rejects.toThrow('not found')
 
     // An unverified listing stays unverified.
     const pending = (await prisma.opportunity.findUniqueOrThrow({ where: { slug: 'quiet' } })).id
@@ -133,10 +136,17 @@ describe('curation desk', () => {
     expect(await cur.pruneSearchMisses(NOW)).toBe(1)
   })
 
-  it('reports the week of curator work', async () => {
+  it('reports the week of curator work, counting listing actions only once', async () => {
     session.user = { id: adminId, role: 'ADMIN', mfa: true }
+    const opp = (await prisma.opportunity.findUniqueOrThrow({ where: { slug: 'quiet' } })).id
+    // An approved submission writes both of these; it is one listing added.
+    await prisma.auditLog.create({ data: { actorId: adminId, action: 'IMPORT_CREATE', entity: 'Opportunity', entityId: opp } })
+    await prisma.auditLog.create({ data: { actorId: adminId, action: 'SUBMISSION_APPROVED', entity: 'OpportunitySubmission', entityId: 'sub1' } })
+    // Category edits are not listing edits.
+    await prisma.auditLog.create({ data: { actorId: adminId, action: 'UPDATE', entity: 'OpportunityCategory', entityId: 'cat1' } })
+    await prisma.auditLog.create({ data: { actorId: adminId, action: 'RECHECK', entity: 'Opportunity', entityId: opp } })
     const w = await cur.recentWork(new Date())
-    expect(w.week.rechecked).toBe(2)
-    expect(w.latest[0]).toMatchObject({ action: 'RECHECK', by: 'cur-admin@t.test' })
+    expect(w.week).toMatchObject({ rechecked: 3, added: 1, edited: 0 })
+    expect(w.latest[0]).toMatchObject({ action: 'RECHECK', by: 'cur-admin@t.test', title: 'L quiet' })
   })
 })

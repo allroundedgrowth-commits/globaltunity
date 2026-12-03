@@ -1,6 +1,6 @@
 # Custom agents
 
-Role definitions used to split work during development. Each one lists scope, the steering and specs it must follow, and what it must not touch. They are plain role briefs that can be given to a Kiro sub-agent or custom agent as its prompt.
+Kiro custom agents in `.kiro/agents/` (Markdown with front matter: `name`, `description`, `tools`; the body is the system prompt). Each lists scope, the steering and specs it must follow, and what it must not touch. In Kiro Web, ask the main agent to "use the qa-security agent to review …"; in Kiro CLI, `/agent swap qa-security`. This file lives outside `.kiro/agents/` so it is not read as an agent.
 
 | File | Owns |
 |---|---|

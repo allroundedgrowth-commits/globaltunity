@@ -7,6 +7,7 @@
 
 ## Modules
 - `src/lib/ingest/links.ts` (pure apart from the injected `fetch`): `classifyLink(url, http)` reuses the feed URL guard (`checkFeedUrl`) on the first request and on every redirect, up to 5 hops; it tries `HEAD`, then `GET` if the server refuses `HEAD`. Timeout 6 s.
+- `src/lib/ingest/safe-fetch.ts` (added after review): the default `fetch` for links and feeds. Its DNS lookup refuses any name that resolves to a private, loopback, link-local, CGNAT, unique-local or reserved address, and the check runs inside the connection's own lookup, so the checked address is the one used. `checkFeedUrl` also strips a trailing dot and allows only port 443.
 - `src/lib/services/curation.ts`: `curationQueues`, `markStillCorrect`, `checkLinks`, `recordSearchMiss`, `demandAndCoverage`, `recentWork`. Every exported function except `recordSearchMiss` and the cron entry calls `requireAdmin()`.
 - Queues sort in memory after one query each. This is fine for thousands of listings; past that, move the demand sort into SQL.
 

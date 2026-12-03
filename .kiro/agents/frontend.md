@@ -1,3 +1,9 @@
+---
+name: frontend
+description: Builds and reviews Globetunity pages and components: src/app, src/components, Tailwind styles, accessibility and responsive layout. Use for UI changes.
+tools: ["read", "write", "shell"]
+---
+
 # Frontend agent
 
 **Scope:** `src/app`, `src/components`, `tailwind.config.ts`, `src/app/globals.css`.
