@@ -1,4 +1,4 @@
-import { auth } from '@/lib/auth'
+import { pageSession } from '@/lib/auth/guards'
 import { getProfile } from '@/lib/db/profile'
 import { getCategories } from '@/lib/db/opportunities'
 import { STEPS, TOTAL_STEPS } from '@/lib/profile/schema'
@@ -6,13 +6,14 @@ import { toFormValues } from '@/lib/profile/form-values'
 import { completeness } from '@/lib/services/profile'
 import { ProfileSectionForm } from '@/components/profile/ProfileSectionForm'
 import { DeleteAccount } from '@/components/profile/DeleteAccount'
+import prisma from '@/lib/db/client'
 
 export const metadata = { title: 'My profile' }
 
 export default async function ProfilePage() {
-  const session = await auth()
-  const userId = session!.user.id
-  const [profile, categories] = await Promise.all([getProfile(userId), getCategories()])
+  const session = await pageSession()
+  const userId = session.user.id
+  const [profile, categories, account] = await Promise.all([getProfile(userId), getCategories(), prisma.user.findUnique({ where: { id: userId }, select: { password: true } })])
   const initial = toFormValues(profile)
   const cats = categories.map((c) => ({ slug: c.slug, name: c.name }))
 
@@ -35,7 +36,7 @@ export default async function ProfilePage() {
         ))}
         <details className="card border-danger-100">
           <summary className="p-5 cursor-pointer font-semibold text-danger-600 select-none">Delete account</summary>
-          <div className="px-5 pb-5"><DeleteAccount /></div>
+          <div className="px-5 pb-5"><DeleteAccount hasPassword={!!account?.password} /></div>
         </details>
       </div>
     </div>

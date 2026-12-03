@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation'
 import { auth } from './index'
 import prisma from '@/lib/db/client'
 import { AppError } from '@/lib/errors'
@@ -27,3 +28,13 @@ export async function requireRole(...allowed: UserRole[]) {
 }
 
 export const requireAdmin = () => requireRole('ADMIN', 'SUPER_ADMIN')
+
+/**
+ * For signed-in pages. Middleware cannot see revoked sessions (it has no database), and pages
+ * render alongside their layout, so each page must handle a missing session itself.
+ */
+export async function pageSession() {
+  const session = await auth()
+  if (!session?.user?.id) redirect('/auth/login')
+  return session
+}

@@ -4,11 +4,15 @@ import { env } from '@/lib/env'
 import { markExpired } from '@/lib/db/opportunities'
 import { pruneCounters } from '@/lib/db/rate-limit'
 import { logger } from '@/lib/logger'
+import { sendDeadlineReminders } from '@/lib/services/reminders'
 
 export const dynamic = 'force-dynamic'
+// Reminder emails are paced to the email provider's rate limit.
+export const maxDuration = 300
 
 /**
- * Daily job (vercel.json). Vercel Cron calls it with `Authorization: Bearer <CRON_SECRET>`.
+ * Daily job (vercel.json): expire listings, prune rate-limit counters, send deadline reminders.
+ * Vercel Cron calls it with `Authorization: Bearer <CRON_SECRET>`.
  * Without CRON_SECRET configured the route refuses every request.
  */
 export async function GET(req: Request) {
@@ -20,6 +24,7 @@ export async function GET(req: Request) {
   }
   const expired = await markExpired()
   const pruned = await pruneCounters()
-  logger.info('cron expire', { expired: expired.length, pruned })
-  return NextResponse.json({ expired: expired.length, pruned })
+  const reminders = await sendDeadlineReminders()
+  logger.info('cron daily', { expired: expired.length, pruned, reminders })
+  return NextResponse.json({ expired: expired.length, pruned, reminders })
 }

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { Radar, ArrowRight } from 'lucide-react'
-import { auth } from '@/lib/auth'
+import { pageSession } from '@/lib/auth/guards'
 import { getProfile, touchVisit } from '@/lib/db/profile'
 import { completeness } from '@/lib/services/profile'
 import { getRadar } from '@/lib/services/radar'
@@ -10,6 +10,8 @@ import { OpportunityCard } from '@/components/opportunities/OpportunityCard'
 import { LocalDateTime } from '@/components/opportunities/LocalDateTime'
 import { buttonClass } from '@/components/ui/button-styles'
 import { APPLICATION_STATUS_LABELS } from '@/types'
+import prisma from '@/lib/db/client'
+import { VerifyEmailBanner } from '@/components/auth/VerifyEmailForm'
 
 export const metadata = { title: 'Dashboard' }
 export const dynamic = 'force-dynamic'
@@ -17,13 +19,13 @@ export const dynamic = 'force-dynamic'
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export default async function DashboardPage() {
-  const session = await auth()
-  const userId = session!.user.id
+  const session = await pageSession()
+  const userId = session.user.id
   await touchVisit(userId)
   const profile = await getProfile(userId)
   if (!profile) return null
 
-  const r = await getRadar(userId, profile)
+  const [r, account] = await Promise.all([getRadar(userId, profile), prisma.user.findUnique({ where: { id: userId }, select: { email: true, emailVerified: true } })])
   const tz = profile.timeZone ?? undefined
   const step = profile.onboardingStep
 
@@ -37,7 +39,8 @@ export default async function DashboardPage() {
 
   return (
     <div className="container-page py-8 max-w-6xl space-y-6">
-      <h1 className="text-2xl font-bold text-surface-900">Hello, {session!.user.name ?? 'there'}</h1>
+      <h1 className="text-2xl font-bold text-surface-900">Hello, {session.user.name ?? 'there'}</h1>
+      {account && !account.emailVerified && <VerifyEmailBanner email={account.email} />}
 
       {step < TOTAL_STEPS && (
         <div className="card p-5 border-brand-200 bg-brand-50">

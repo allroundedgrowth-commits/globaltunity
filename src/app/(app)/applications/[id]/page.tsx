@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
-import { auth } from '@/lib/auth'
+import { pageSession } from '@/lib/auth/guards'
 import { getApplication } from '@/lib/db/applications'
 import { getProfile } from '@/lib/db/profile'
 import { effectiveDeadline, needsAttention } from '@/lib/applications/logic'
@@ -9,6 +9,8 @@ import { ApplicationEditor } from '@/components/applications/ApplicationEditor'
 import { LocalDateTime } from '@/components/opportunities/LocalDateTime'
 import { VerificationBadge } from '@/components/opportunities/badges'
 import { buttonClass } from '@/components/ui/button-styles'
+import { ApplicationDocuments } from '@/components/applications/ApplicationDocuments'
+import { ACCEPT, documentsEnabled, listDocuments } from '@/lib/services/documents'
 
 export const metadata = { title: 'Application' }
 
@@ -16,10 +18,10 @@ const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '')
 
 export default async function ApplicationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const session = await auth()
-  const userId = session!.user.id
+  const session = await pageSession()
+  const userId = session.user.id
   // Scoped by user: another user's id returns 404, not their data.
-  const [a, profile] = await Promise.all([getApplication(userId, id), getProfile(userId)])
+  const [a, profile, docs] = await Promise.all([getApplication(userId, id), getProfile(userId), listDocuments(userId, id)])
   if (!a) notFound()
 
   const deadline = effectiveDeadline(a)
@@ -56,6 +58,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
         submittedAt={day(a.submittedAt)}
         decisionAt={day(a.decisionAt)}
       />
+      <ApplicationDocuments applicationId={a.id} documents={docs.map((d) => ({ id: d.id, name: d.name, size: d.size }))} enabled={documentsEnabled()} accept={ACCEPT} />
     </div>
   )
 }
