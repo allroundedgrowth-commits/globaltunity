@@ -113,3 +113,11 @@ The price shown on `/pricing` is read from the Paystack plan, so change it in Pa
 The app shows a cookie-choice banner for essential or all cookies. It uses authentication and language-preference cookies only; there are no advertising or analytics cookies. The PWA manifest is `/manifest.webmanifest` and the service worker is `/sw.js`. The worker caches only public shell pages and does not cache admin, account, application, dashboard or API responses.
 
 Europe is represented by separate country utilities in `src/lib/utils/europe.ts`: geographic Europe, EU member states and EEA members are distinct. Listing eligibility still uses the countries stated by each programme; the utilities do not silently make a programme Europe-eligible.
+
+## Monetization decision
+
+Globetunity does **not** charge applicants or organisations to submit opportunities. Discovery, eligibility checks, matching and free listing submissions remain available without payment.
+
+The optional applicant Pro plan uses Paystack because it supports Kenyan businesses, KES, international cards and USD settlement. Paystack's M-Pesa channel does not support recurring subscriptions, so Pro subscriptions are card-based; a future one-off M-Pesa pass can be added separately.
+
+Paddle is a possible later Merchant-of-Record alternative for global SaaS tax handling, but it would require a new checkout/webhook integration and account approval. Lemon Squeezy is not a good new integration target because current public information indicates its new-account availability and processing status are changing. PayPal's Kenya receiving capabilities are limited and should not replace Paystack without written confirmation from PayPal for this business account.

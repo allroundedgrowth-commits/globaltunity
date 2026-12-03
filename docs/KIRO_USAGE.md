@@ -175,3 +175,8 @@ This file records actual usage for the Kiroween submission. Entries are added on
 - Added a privacy cookie banner with essential-only or all choices. No advertising or analytics cookies were introduced.
 - Added explicit EU, EEA and geographic Europe country sets separately from the broad geographic region map.
 - Added a PWA manifest, SVG install icon and a conservative public-only service worker. Authenticated and admin data is never cached.
+
+## 2026-12-03 (green landing page and monetization)
+- Reworked the landing hero to a solid forest-green theme with no gradient, a responsive accessible carousel, keyboard controls, pause/play, reduced-motion-friendly behavior, and credited Pexels photos. The carousel is decorative support for the existing CTAs; essential copy remains text.
+- Investigated payment choices for a Kenyan operator. Paystack remains the practical integration: Kenyan businesses, KES, international cards and USD settlement are supported; M-Pesa does not support recurring subscriptions. Paddle is a possible later Merchant-of-Record option, but would require a new integration and approval. Lemon Squeezy and PayPal have country/availability uncertainty, so neither replaced Paystack.
+- Confirmed and documented the business rule: no applicant or organisation pays to list an opportunity. Paystack remains only for optional applicant Pro productivity features.
