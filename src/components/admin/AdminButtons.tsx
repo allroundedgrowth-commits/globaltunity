@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import {
-  archiveAction, deleteAction, dismissDuplicateAction, resolveReportAction, reviewSubmissionAction, runExpiryAction, saveCategoryAction, setRoleAction, verifyAction,
+  archiveAction, deleteAction, dismissDuplicateAction, resolveReportAction, restoreAction, reviewSubmissionAction, runExpiryAction, saveCategoryAction, setRoleAction, verifyAction,
   type ActionState,
 } from '@/lib/admin/actions'
 
@@ -47,8 +47,11 @@ export function VerifyPanel({ id, sourceUrl, fields }: { id: string; sourceUrl: 
   )
 }
 
-export function ArchiveDelete({ id }: { id: string }) {
+export function ArchiveDelete({ id, status }: { id: string; status?: string }) {
   const { run, pending, note, router } = useAction()
+  if (status === 'ARCHIVED' || status === 'EXPIRED') {
+    return <div className="card p-5"><h2 className="font-semibold text-surface-900 mb-2">Archived history</h2><p className="text-sm text-surface-600 mb-3">This listing remains accessible here for review. Restoring it does not verify it.</p><Button variant="secondary" loading={pending} onClick={() => run(() => restoreAction(id))}>Restore for review</Button>{note}</div>
+  }
   return (
     <div className="card p-5">
       <h2 className="font-semibold text-surface-900 mb-3">Remove</h2>

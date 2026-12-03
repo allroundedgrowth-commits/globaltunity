@@ -308,3 +308,16 @@ export async function bulkArchiveOpportunities(rawIds: unknown) {
   })
   return { archived: rows.length, skipped: ids.length - rows.length }
 }
+
+/** Restores an archived or expired listing for admin review. It is never auto-verified. */
+export async function restoreOpportunity(id: string) {
+  const admin = await requireAdmin()
+  const o = await prisma.opportunity.findUnique({ where: { id }, select: { status: true, closingDate: true } })
+  if (!o) throw new AppError('NOT_FOUND', 'Opportunity not found')
+  if (o.status !== 'ARCHIVED' && o.status !== 'EXPIRED') throw new AppError('CONFLICT', 'Only archived or expired listings can be restored')
+  const expired = o.closingDate && o.closingDate < new Date()
+  await prisma.$transaction(async (tx) => {
+    await tx.opportunity.update({ where: { id }, data: { status: expired ? 'EXPIRED' : 'ACTIVE', verificationStatus: expired ? 'EXPIRED' : 'PENDING' } })
+    await audit(tx, admin.id, 'RESTORE', 'Opportunity', id, { result: expired ? 'EXPIRED' : 'ACTIVE' })
+  })
+}

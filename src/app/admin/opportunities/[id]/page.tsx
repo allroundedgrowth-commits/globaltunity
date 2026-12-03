@@ -30,7 +30,7 @@ export default async function EditOpportunity({ params }: { params: Promise<{ id
       </div>
       <aside className="space-y-5">
         {o.status === 'ACTIVE' && <VerifyPanel id={o.id} sourceUrl={o.sourceUrl ?? o.officialUrl ?? ''} fields={CHECK_FIELDS} />}
-        <ArchiveDelete id={o.id} />
+        <ArchiveDelete id={o.id} status={o.status} />
         <div className="card p-5">
           <h2 className="font-semibold text-surface-900 mb-3">History</h2>
           {log.length ? (

@@ -20,7 +20,7 @@ const isPostgres = () => /^postgres(ql)?:/.test(env().DATABASE_URL)
 export async function searchOpportunities(params: SearchParams, profile: UserProfileData | null = null, now = new Date()) {
   // Protect the expensive JSON-list filtering path. This is intentionally site-wide when
   // TRUST_PROXY is false, which is stricter than trusting a forged client IP.
-  const allowed = await rateLimit('search:requests', 300, 60_000, now)
+  const allowed = env().NEXT_PUBLIC_APP_URL.startsWith('http://localhost') ? { ok: true } : await rateLimit('search:requests', 300, 60_000, now)
   if (!allowed.ok) return { items: [], total: 0, page: 1, totalPages: 1 }
   const candidates = await findSearchCandidates(scalarWhere(params, now, { insensitive: isPostgres() }) as Prisma.OpportunityWhereInput, now)
   const filtered: OpportunityWithCategory[] = listFilter(candidates, params)

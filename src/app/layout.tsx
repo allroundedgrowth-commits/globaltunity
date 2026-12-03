@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
 import { getLocale } from '@/lib/locale'
+import { CookieConsent } from '@/components/CookieConsent'
+import { PwaRegister } from '@/components/PwaRegister'
 
 // Self-hosted at build time: no request to Google from users' browsers.
 const inter = Inter({ subsets: ['latin', 'latin-ext'], display: 'swap', variable: '--font-sans' })
@@ -46,7 +48,7 @@ export default async function RootLayout({
   const locale = await getLocale()
   return (
     <html lang={locale} className={inter.variable} suppressHydrationWarning>
-      <body>{children}</body>
+      <body>{children}<PwaRegister /><CookieConsent /></body>
     </html>
   )
 }
