@@ -33,7 +33,7 @@ Later optimisation, not required: convert list columns to `String[]` with GIN in
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | for first seed | Production seed refuses to run without them |
 | `RATE_LIMIT_SCALE` | never | Test only; refused unless the app URL is localhost |
 
-The app validates these at first use and stops with a list of what is wrong.
+The Vercel build checks these first (`scripts/check-env.ts`) and fails with the names of any invalid variables, never their values. `/api/health` also reports `"config": "invalid"` if the running app's settings fail validation.
 
 ## Vercel (chosen host)
 
