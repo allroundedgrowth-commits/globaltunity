@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 . scripts/db-direct-url.sh
+npx tsx scripts/check-env.ts
 
 npm run db:postgres-schema
 npx prisma generate --schema prisma/postgres/schema.prisma
