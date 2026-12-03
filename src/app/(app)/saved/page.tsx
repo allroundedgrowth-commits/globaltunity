@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { auth } from '@/lib/auth'
+import { pageSession } from '@/lib/auth/guards'
 import prisma from '@/lib/db/client'
 import { getSavedOpportunities } from '@/lib/db/opportunities'
 import { getProfile } from '@/lib/db/profile'
@@ -11,8 +11,8 @@ import { buttonClass } from '@/components/ui/button-styles'
 export const metadata = { title: 'Saved opportunities' }
 
 export default async function SavedPage() {
-  const session = await auth()
-  const userId = session!.user.id
+  const session = await pageSession()
+  const userId = session.user.id
   const [saved, profile, user] = await Promise.all([
     getSavedOpportunities(userId),
     getProfile(userId),

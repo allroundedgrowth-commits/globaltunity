@@ -12,7 +12,9 @@ import { getMailer, passwordResetEmail } from '@/lib/email/mailer'
 import { auth, signIn, signOut } from './index'
 import { z } from 'zod'
 import { AppError } from '@/lib/errors'
-import { changePassword } from '@/lib/services/account'
+import { changePassword, revokeAllSessions } from '@/lib/services/account'
+import { deleteStoredFiles } from '@/lib/services/documents'
+import { sendVerificationEmail, verifyEmailToken } from '@/lib/services/email-verification'
 import { registerSchema, loginSchema, forgotSchema, resetSchema, changePasswordSchema } from './schemas'
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string; field?: string; needsCode?: boolean }
@@ -38,7 +40,7 @@ export async function registerAction(raw: unknown): Promise<ActionResult> {
   const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } })
   if (existing) return { ok: false, error: 'An account with this email already exists', field: 'email' }
 
-  await prisma.user.create({
+  const user = await prisma.user.create({
     data: {
       name,
       email,
@@ -46,8 +48,28 @@ export async function registerAction(raw: unknown): Promise<ActionResult> {
       role: 'USER',
       profile: { create: {} },
     },
+    select: { id: true },
   })
+  // Best effort: the account works without it; the dashboard offers to resend.
+  await sendVerificationEmail(user.id).catch((err) => logger.error('verification email failed', { err: String(err) }))
   return { ok: true }
+}
+
+/** Sends a new confirmation link to the signed-in user's email. */
+export async function resendVerificationAction(): Promise<ActionResult> {
+  const session = await auth()
+  if (!session?.user?.id) return { ok: false, error: 'Sign in again' }
+  if (!(await rateLimit(`verify:resend:${session.user.id}`, 3, 60 * 60 * 1000)).ok) return { ok: false, error: 'We sent several emails already. Check your inbox and spam folder, or try again in an hour.' }
+  return (await sendVerificationEmail(session.user.id))
+    ? { ok: true, message: 'Sent. Check your inbox for a link from Globetunity.' }
+    : { ok: false, error: 'We could not send the email right now. Try again later.' }
+}
+
+export async function verifyEmailAction(token: string): Promise<ActionResult> {
+  if (!(await rateLimit(await clientKey('verify'), perClient(20, 200), 60 * 60 * 1000)).ok) return { ok: false, error: 'Too many attempts. Try again later.' }
+  return (await verifyEmailToken(String(token ?? ''))) === 'verified'
+    ? { ok: true, message: 'Email confirmed. You will now get deadline reminders.' }
+    : { ok: false, error: 'This link is invalid or has expired. Sign in and ask for a new one from your dashboard.' }
 }
 
 export async function loginAction(raw: unknown, redirectTo = '/dashboard'): Promise<ActionResult> {
@@ -122,7 +144,8 @@ export async function resetPasswordAction(raw: unknown): Promise<ActionResult> {
 
   const password = await bcrypt.hash(parsed.data.password, 12)
   await prisma.$transaction([
-    prisma.user.update({ where: { id: record.userId }, data: { password } }),
+    // A reset also signs out every existing session.
+    prisma.user.update({ where: { id: record.userId }, data: { password, sessionVersion: { increment: 1 } } }),
     // Invalidate this token and any other outstanding ones for the user.
     prisma.passwordResetToken.updateMany({
       where: { userId: record.userId, usedAt: null },
@@ -148,23 +171,43 @@ export async function changePasswordAction(raw: unknown): Promise<ActionResult> 
     if (e instanceof AppError) return { ok: false, error: e.message }
     throw e
   }
+  // Every session has ended, this one included: sign in again with the new password.
+  await signOut({ redirectTo: '/auth/login?changed=1' })
   return { ok: true, message: 'Password changed.' }
+}
+
+/** Signs out every device, including this one. */
+export async function signOutEverywhereAction() {
+  const session = await auth()
+  if (session?.user?.id) await revokeAllSessions(session.user.id)
+  await signOut({ redirectTo: '/auth/login?signedout=1' })
 }
 
 /** Deletes the account and all its data (cascade). Requires the current password. */
 export async function deleteAccountAction(raw: unknown): Promise<ActionResult> {
-  const parsed = z.object({ password: z.string().min(1).max(72), confirm: z.literal('DELETE') }).safeParse(raw)
+  const parsed = z.object({ password: z.string().max(72), confirm: z.literal('DELETE') }).safeParse(raw)
   if (!parsed.success) return { ok: false, error: 'Type DELETE and enter your password to confirm' }
   const session = await auth()
   if (!session?.user?.id) return { ok: false, error: 'Sign in again to delete your account' }
   if (!(await rateLimit(await clientKey('delete', session.user.id), 5, 60 * 60 * 1000)).ok) return { ok: false, error: 'Too many attempts. Try again later.' }
 
   const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { password: true, role: true } })
-  if (!user?.password || !(await bcrypt.compare(parsed.data.password, user.password))) return { ok: false, error: 'Password is incorrect' }
+  if (!user) return { ok: false, error: 'Sign in again to delete your account' }
+  // Accounts that sign in with Google have no password; the session and typing DELETE confirm it.
+  if (user.password && !(await bcrypt.compare(parsed.data.password, user.password))) return { ok: false, error: 'Password is incorrect' }
   if (user.role === 'SUPER_ADMIN' && (await prisma.user.count({ where: { role: 'SUPER_ADMIN' } })) <= 1) {
     return { ok: false, error: 'You are the only super admin. Make someone else super admin first.' }
   }
+  await deleteStoredFiles({ userId: session.user.id })
   await prisma.user.delete({ where: { id: session.user.id } })
   await signOut({ redirectTo: '/?deleted=1' })
   return { ok: true }
+}
+
+/** Turns deadline reminder emails on or off. */
+export async function setEmailRemindersAction(on: boolean): Promise<ActionResult> {
+  const session = await auth()
+  if (!session?.user?.id) return { ok: false, error: 'Sign in again' }
+  await prisma.userProfile.upsert({ where: { userId: session.user.id }, update: { emailReminders: on === true }, create: { userId: session.user.id, emailReminders: on === true } })
+  return { ok: true, message: on ? 'Reminder emails are on.' : 'Reminder emails are off.' }
 }

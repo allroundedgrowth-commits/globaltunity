@@ -58,6 +58,7 @@ Next.js 15 (App Router), React 19, TypeScript, Prisma (SQLite for development, P
 
 - Not deployed yet. Vercel with Neon PostgreSQL is set up; the deploy steps are in docs/DEPLOYMENT.md. CI runs on every pull request.
 - No email provider is configured: set `RESEND_API_KEY` and `EMAIL_FROM` before launch. In development, emails go to the `email_outbox` table.
+- Optional integrations switch on when their keys are set: Google sign-in (`AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`), document uploads (a private Vercel Blob store), the AI assistant (`OPENAI_API_KEY`). See docs/DEPLOYMENT.md.
 
 ## Licence
 

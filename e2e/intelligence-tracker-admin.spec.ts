@@ -85,7 +85,7 @@ test('tracker: start, checklist, status, dashboard radar', async ({ page }) => {
   await expect(page.getByText('(from the listing)').first()).toBeVisible()
   await expect(page.getByText('0% done')).toBeVisible()
   await page.getByLabel('New checklist item').fill('Ask my supervisor for a reference')
-  await page.getByRole('button', { name: 'Add' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
   await expect(page.getByText('Ask my supervisor for a reference')).toBeVisible()
   await page.getByRole('checkbox').first().check()
   await expect(page.getByText(/^\d+% done$/)).not.toHaveText('0% done')

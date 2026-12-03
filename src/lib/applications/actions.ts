@@ -7,6 +7,7 @@ import prisma from '@/lib/db/client'
 import * as db from '@/lib/db/applications'
 import { getOpportunityById } from '@/lib/db/opportunities'
 import { entitlementsFor } from '@/lib/entitlements'
+import { deleteStoredFiles } from '@/lib/services/documents'
 import { checklistSchema, seedChecklist, statusSideEffects, STATUSES } from './logic'
 import type { ApplicationStatus } from '@/types'
 
@@ -81,7 +82,9 @@ export async function saveChecklistAction(appId: string, raw: unknown): Promise<
 
 export async function deleteApplicationAction(appId: string): Promise<Result> {
   const user = await requireUser()
-  if (!id.safeParse(appId).success || !(await db.deleteApplication(user.id, appId))) return { ok: false, error: 'Application not found' }
+  if (!id.safeParse(appId).success) return { ok: false, error: 'Application not found' }
+  await deleteStoredFiles({ applicationId: appId, userId: user.id })
+  if (!(await db.deleteApplication(user.id, appId))) return { ok: false, error: 'Application not found' }
   done()
   return { ok: true }
 }

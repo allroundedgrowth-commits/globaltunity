@@ -12,7 +12,8 @@ const csp = [
   "connect-src 'self'",
   "frame-ancestors 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  // Google sign-in redirects the form submission to Google's consent page.
+  "form-action 'self' https://accounts.google.com",
   "object-src 'none'",
 ].join('; ')
 

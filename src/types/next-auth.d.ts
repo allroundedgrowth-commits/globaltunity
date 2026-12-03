@@ -5,6 +5,8 @@ declare module 'next-auth' {
   interface User {
     role?: UserRole
     mfa?: boolean
+    /** User.sessionVersion at sign-in; a later bump ends the session. */
+    sessionVersion?: number
   }
   interface Session {
     user: {
@@ -21,5 +23,6 @@ declare module '@auth/core/jwt' {
     id?: string
     role?: UserRole
     mfa?: boolean
+    sv?: number
   }
 }

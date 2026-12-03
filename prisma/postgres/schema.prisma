@@ -16,33 +16,37 @@ datasource db {
 // ─── AUTHENTICATION ───────────────────────────────────────────────────────────
 
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String    @unique
-  emailVerified DateTime?
-  image         String?
-  password      String?
-  role          String    @default("USER") // USER | ADMIN | SUPER_ADMIN
-  plan          String    @default("FREE") // FREE | PRO | ORG
+  id             String    @id @default(cuid())
+  name           String?
+  email          String    @unique
+  emailVerified  DateTime?
+  image          String?
+  password       String?
+  role           String    @default("USER") // USER | ADMIN | SUPER_ADMIN
+  plan           String    @default("FREE") // FREE | PRO | ORG
+  // Bumped to sign out every session (password change or reset, "sign out everywhere").
+  sessionVersion Int       @default(0)
 
   // Two-factor sign-in (spec 13 R3). Secrets are AES-256-GCM encrypted; recovery codes are SHA-256 hashes.
   totpSecret        String?
   totpPendingSecret String?
   totpEnabledAt     DateTime?
   totpLastStep      Int?
-  recoveryCodes     String?   // JSON: string[] of hashes; used codes are removed
-  resetTokens   PasswordResetToken[]
-  reports       OpportunityReport[]
-  submissions   OpportunitySubmission[]
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  recoveryCodes     String? // JSON: string[] of hashes; used codes are removed
+  resetTokens       PasswordResetToken[]
+  reports           OpportunityReport[]
+  submissions       OpportunitySubmission[]
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
 
-  profile         UserProfile?
-  accounts        Account[]
-  sessions        Session[]
-  savedOpps       SavedOpportunity[]
-  applications    Application[]
-  recentlyViewed  RecentlyViewedOpportunity[]
+  profile        UserProfile?
+  accounts       Account[]
+  sessions       Session[]
+  savedOpps      SavedOpportunity[]
+  applications   Application[]
+  recentlyViewed RecentlyViewedOpportunity[]
+  reminders      ReminderSent[]
+  documents      ApplicationDocument[]
 
   @@map("users")
 }
@@ -99,27 +103,28 @@ model UserProfile {
   countryOfCitizenship String?
   dateOfBirth          DateTime?
   preferredLanguage    String?   @default("en")
-  timeZone             String?   // IANA, e.g. Africa/Lagos
-  locale               String?   // BCP 47, e.g. en-GB, pt-BR; formats dates and numbers
-  displayCurrency      String?   // ISO 4217
+  timeZone             String? // IANA, e.g. Africa/Lagos
+  locale               String? // BCP 47, e.g. en-GB, pt-BR; formats dates and numbers
+  displayCurrency      String? // ISO 4217
+  emailReminders       Boolean   @default(true) // deadline reminder emails (verified addresses only)
   lastSeenAt           DateTime? // start of the current visit
   previousSeenAt       DateTime? // start of the visit before; "new since last visit" compares to this
 
   // B. Education
-  educationLevel    String?  // EducationLevel enum values
+  educationLevel    String? // EducationLevel enum values
   institution       String?
   degree            String?
   fieldOfStudy      String?
   graduationYear    Int?
   gpa               Float?
-  gpaScale          Float?   // e.g. 4, 5, 10, 100
-  researchInterests String?  // JSON: string[]
+  gpaScale          Float? // e.g. 4, 5, 10, 100
+  researchInterests String? // JSON: string[]
 
   // C. Professional Background
-  employmentStatus     String?  // EmploymentStatus enum values
+  employmentStatus     String? // EmploymentStatus enum values
   yearsOfExperience    Int?
-  skills               String?  // JSON: string[]
-  careerInterests      String?  // JSON: string[]
+  skills               String? // JSON: string[]
+  careerInterests      String? // JSON: string[]
   previousAchievements String?
 
   // D. Entrepreneurship
@@ -129,14 +134,14 @@ model UserProfile {
   projectInterests String? // JSON: string[]
 
   // E. Preferences
-  preferredCategories String?  // JSON: string[]
-  preferredCountries  String?  // JSON: string[]
-  wantFullyFunded     Boolean  @default(false)
-  wantPartialFunding  Boolean  @default(false)
-  wantRemote          Boolean  @default(false)
-  wantInPerson        Boolean  @default(false)
-  wantLocal           Boolean  @default(false)
-  wantInternational   Boolean  @default(false)
+  preferredCategories String? // JSON: string[]
+  preferredCountries  String? // JSON: string[]
+  wantFullyFunded     Boolean @default(false)
+  wantPartialFunding  Boolean @default(false)
+  wantRemote          Boolean @default(false)
+  wantInPerson        Boolean @default(false)
+  wantLocal           Boolean @default(false)
+  wantInternational   Boolean @default(false)
 
   onboardingComplete Boolean @default(false)
   onboardingStep     Int     @default(0)
@@ -178,16 +183,16 @@ model Opportunity {
   countryMatch        String  @default("ALL_LISTED")
 
   // Education requirements
-  minEducationLevel String?  // EducationLevel enum
-  maxEducationLevel String?  // EducationLevel enum
-  requiredFields    String?  // JSON: string[]
+  minEducationLevel String? // EducationLevel enum
+  maxEducationLevel String? // EducationLevel enum
+  requiredFields    String? // JSON: string[]
   gpaRequirement    Float?
-  gpaScale          Float?  // scale of gpaRequirement, e.g. 4 or 100; compared only to profiles on the same scale
+  gpaScale          Float? // scale of gpaRequirement, e.g. 4 or 100; compared only to profiles on the same scale
 
   // Other requirements
   minAge            Int?
   maxAge            Int?
-  minExperience     Int?    // years
+  minExperience     Int? // years
   requiredSkills    String? // JSON: string[]
   otherRequirements String?
 
@@ -202,19 +207,19 @@ model Opportunity {
   applicationCycle        String    @default("UNKNOWN") // OPEN | CLOSED | ROLLING | UNKNOWN
 
   // Verification
-  verificationStatus String   @default("PENDING") // VerificationStatus enum
+  verificationStatus String    @default("PENDING") // VerificationStatus enum
   lastVerifiedAt     DateTime?
   verifiedBy         String?
   sourceUrl          String?
   sourceOrg          String?
   sourceCheckedAt    DateTime? // when someone last read the official page for this record
-  sourceNotes        String?   // what the official page said and what it did not state
+  sourceNotes        String? // what the official page said and what it did not state
 
   // Data quality
-  dedupeKey          String?   @unique // sha1(normalised title | normalised provider)
-  contentHash        String?             // detects changes between imports
-  eligibilityNotes   String?             // human-readable conditions that are not machine-checkable
-  isInPerson         Boolean   @default(true)
+  dedupeKey        String? @unique // sha1(normalised title | normalised provider)
+  contentHash      String? // detects changes between imports
+  eligibilityNotes String? // human-readable conditions that are not machine-checkable
+  isInPerson       Boolean @default(true)
 
   // Status
   status        String  @default("ACTIVE") // OpportunityStatus enum
@@ -270,10 +275,10 @@ model SavedOpportunity {
 }
 
 model Application {
-  id            String   @id @default(cuid())
+  id            String @id @default(cuid())
   userId        String
   opportunityId String
-  status        String   @default("SAVED") // ApplicationStatus enum
+  status        String @default("SAVED") // ApplicationStatus enum
 
   startedAt   DateTime  @default(now())
   submittedAt DateTime?
@@ -287,12 +292,46 @@ model Application {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  opportunity Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunity Opportunity           @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  files       ApplicationDocument[]
 
   @@unique([userId, opportunityId])
   @@index([userId, status])
   @@map("applications")
+}
+
+/// A file the user attached to an application. Content lives in private storage under storageKey.
+model ApplicationDocument {
+  id            String   @id @default(cuid())
+  applicationId String
+  userId        String
+  name          String // original file name, shown to the user
+  contentType   String
+  size          Int // bytes
+  storageKey    String   @unique
+  createdAt     DateTime @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId])
+  @@map("application_documents")
+}
+
+/// One row per reminder email item, so a deadline is never reminded twice for the same window.
+model ReminderSent {
+  id            String   @id @default(cuid())
+  userId        String
+  opportunityId String
+  kind          String // DAYS_7 | DAYS_1
+  deadline      DateTime // the deadline reminded about; a changed deadline gets new reminders
+  sentAt        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, opportunityId, kind, deadline])
+  @@map("reminders_sent")
 }
 
 model RecentlyViewedOpportunity {
@@ -326,7 +365,7 @@ model OpportunityReport {
   id            String    @id @default(cuid())
   opportunityId String
   userId        String?
-  type          String    // DEADLINE | ELIGIBILITY | LINK | FUNDING | OTHER
+  type          String // DEADLINE | ELIGIBILITY | LINK | FUNDING | OTHER
   message       String
   status        String    @default("OPEN") // OPEN | RESOLVED | REJECTED
   resolvedBy    String?
@@ -343,11 +382,11 @@ model OpportunityReport {
 
 model AuditLog {
   id        String   @id @default(cuid())
-  actorId   String?  // null for system jobs such as imports and expiry
-  action    String   // e.g. IMPORT_CREATE, IMPORT_UPDATE, EXPIRE, VERIFY
+  actorId   String? // null for system jobs such as imports and expiry
+  action    String // e.g. IMPORT_CREATE, IMPORT_UPDATE, EXPIRE, VERIFY
   entity    String
   entityId  String
-  diff      String?  // JSON
+  diff      String? // JSON
   createdAt DateTime @default(now())
 
   @@index([entity, entityId])
@@ -358,14 +397,14 @@ model AuditLog {
 model OpportunitySubmission {
   id            String    @id @default(cuid())
   userId        String?
-  payload       String    // JSON, validated against opportunityInputSchema on submit and again on approval
-  title         String    // copied out of payload for listing
-  submitterRole String?   // e.g. "programme staff", "student" — free text from the form
+  payload       String // JSON, validated against opportunityInputSchema on submit and again on approval
+  title         String // copied out of payload for listing
+  submitterRole String? // e.g. "programme staff", "student" — free text from the form
   status        String    @default("OPEN") // OPEN | APPROVED | REJECTED
   reviewNote    String?
   reviewedBy    String?
   reviewedAt    DateTime?
-  opportunityId String?   // set when approved
+  opportunityId String? // set when approved
   createdAt     DateTime  @default(now())
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)

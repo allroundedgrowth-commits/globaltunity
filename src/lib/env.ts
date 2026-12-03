@@ -19,6 +19,11 @@ const schema = z
     TRUST_PROXY: z.enum(['true', 'false']).transform((v) => v === 'true'),
     CRON_SECRET: z.string().min(16, 'CRON_SECRET must be at least 16 characters').optional().or(z.literal('').transform(() => undefined)),
     VERCEL_ENV: z.enum(['production', 'preview', 'development']).optional(),
+    // Optional integrations: each feature turns on when its variables are set.
+    AUTH_GOOGLE_ID: z.string().optional().transform((s) => s || undefined),
+    AUTH_GOOGLE_SECRET: z.string().optional().transform((s) => s || undefined),
+    BLOB_READ_WRITE_TOKEN: z.string().optional().transform((s) => s || undefined),
+    BLOB_STORE_ID: z.string().optional().transform((s) => s || undefined),
   })
   .superRefine((e, ctx) => {
     if (e.RATE_LIMIT_SCALE !== 1 && !isLocal(e.NEXT_PUBLIC_APP_URL)) {
@@ -30,6 +35,9 @@ const schema = z
     if (!!e.RESEND_API_KEY !== !!e.EMAIL_FROM) {
       ctx.addIssue({ code: 'custom', path: ['EMAIL_FROM'], message: 'Set RESEND_API_KEY and EMAIL_FROM together' })
     }
+    if (!!e.AUTH_GOOGLE_ID !== !!e.AUTH_GOOGLE_SECRET) {
+      ctx.addIssue({ code: 'custom', path: ['AUTH_GOOGLE_SECRET'], message: 'Set AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET together' })
+    }
     if (e.VERCEL_ENV === 'production' && isLocal(e.NEXT_PUBLIC_APP_URL)) {
       ctx.addIssue({ code: 'custom', path: ['NEXT_PUBLIC_APP_URL'], message: 'Set NEXT_PUBLIC_APP_URL to the public https:// address' })
     }
@@ -39,6 +47,8 @@ const schema = z
   })
 
 export type Env = z.infer<typeof schema>
+
+export const isLocalUrl = (url: string) => isLocal(url)
 
 function isLocal(url: string) {
   try {

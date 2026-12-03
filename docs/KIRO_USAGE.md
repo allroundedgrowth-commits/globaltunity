@@ -80,3 +80,19 @@ This file records actual usage for the Kiroween submission. Entries are added on
 - Owner chose the MIT licence and the Frankenstein category.
 - First Vercel deploy failed: the project had DATABASE_URL but not DATABASE_URL_UNPOOLED, which the PostgreSQL schema requires. The build now works out the direct URL (POSTGRES_URL_NON_POOLING, or DATABASE_URL without Neon's -pooler suffix). Rehearsed the full build against PostgreSQL with only DATABASE_URL set.
 - Live browse page returned a server error while the health check passed. The search page validates all settings, and the health check validated none, so an invalid Vercel variable only broke some pages. The build now validates settings first and names any bad variable, and the health check reports whether the settings are valid.
+
+## 2026-12-03 (feature batch 1)
+- Owner asked for all remaining features, with outside services left for them to connect. Built each one to switch on when its key is set:
+  - deadline reminder emails, sent by the existing daily job: a week before and in the last two days, to confirmed addresses only, never twice for the same deadline;
+  - email address confirmation;
+  - "sign out everywhere", with password changes and resets now ending every session;
+  - Google sign-in;
+  - document uploads to private Vercel Blob storage.
+- Checked Vercel's docs before choosing storage. Private Blob stores are now generally available, so documents are never publicly reachable.
+- `@vercel/blob` pulled in a Zod version with a known high-severity advisory. Overrode it to the app's patched Zod rather than accept the warning.
+- Design decisions written down for review:
+  - Google sign-in is refused for two-factor accounts, so it can't skip the second factor.
+  - Linking Google to an unconfirmed account removes that account's password, which closes the pre-registration takeover route.
+  - Confirmation links need a click, because mail scanners open links.
+- A browser test found that revoked sessions crashed signed-in pages. Pages render alongside their layout, and middleware can't see revocations. Added `pageSession()` to each page.
+- Tests: 187 Vitest (15 new integration tests), 41 Playwright, all passing.

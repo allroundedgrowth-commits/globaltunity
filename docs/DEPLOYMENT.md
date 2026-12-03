@@ -29,6 +29,8 @@ Later optimisation, not required: convert list columns to `String[]` with GIN in
 | `RESEND_API_KEY`, `EMAIL_FROM` | for password reset | Resend API key and a verified sender address, e.g. `Globetunity <no-reply@your-domain>`. Set both or neither. |
 | `EMAIL_OUTBOX` | never | Test only; refused unless the app URL is localhost |
 | `TRUST_PROXY` | recommended off Vercel | `true` only behind a proxy that overwrites `X-Forwarded-For`; defaults to true on Vercel |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | no | Turns on "Continue with Google". Create an OAuth client (Web application) in Google Cloud Console → APIs & Services → Credentials. Authorised redirect URI: `https://<your-domain>/api/auth/callback/google`. Set both or neither. |
+| Vercel Blob (private store) | no | Turns on document uploads. Vercel → Storage → Create → Blob → access **Private**, connect it to the project. Vercel adds `BLOB_STORE_ID` (or set `BLOB_READ_WRITE_TOKEN`). Without it, the upload panel says uploads are not set up. |
 | `OPENAI_API_KEY`, `AI_MODEL` | no | Without a key the assistant answers from stored data only |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | for first seed | Production seed refuses to run without them |
 | `RATE_LIMIT_SCALE` | never | Test only; refused unless the app URL is localhost |

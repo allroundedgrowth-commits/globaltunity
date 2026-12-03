@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { auth } from '@/lib/auth'
+import { pageSession } from '@/lib/auth/guards'
 import { listApplications } from '@/lib/db/applications'
 import { getProfile } from '@/lib/db/profile'
 import { effectiveDeadline, FINISHED, IN_REVIEW, needsAttention, PRE_SUBMIT, progress } from '@/lib/applications/logic'
@@ -32,8 +32,8 @@ function Row({ a, tz, now }: { a: ApplicationWithOpportunity; tz?: string; now: 
 }
 
 export default async function ApplicationsPage() {
-  const session = await auth()
-  const userId = session!.user.id
+  const session = await pageSession()
+  const userId = session.user.id
   const [apps, profile] = await Promise.all([listApplications(userId), getProfile(userId)])
   const tz = profile?.timeZone ?? undefined
   const now = new Date()
