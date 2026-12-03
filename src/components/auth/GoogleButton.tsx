@@ -24,10 +24,10 @@ export function GoogleButton({ redirectTo = '/dashboard', label = 'Continue with
   )
 }
 
-export function OrDivider() {
+export function OrDivider({ label = 'or' }: { label?: string }) {
   return (
     <div className="flex items-center gap-3 my-5 text-xs text-surface-500" aria-hidden>
-      <span className="h-px flex-1 bg-surface-200" />or<span className="h-px flex-1 bg-surface-200" />
+      <span className="h-px flex-1 bg-surface-200" />{label}<span className="h-px flex-1 bg-surface-200" />
     </div>
   )
 }

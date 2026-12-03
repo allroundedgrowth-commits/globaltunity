@@ -1,3 +1,5 @@
+import { messages } from '@/lib/i18n'
+import { getLocale } from '@/lib/locale'
 import { redirect } from 'next/navigation'
 import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
@@ -14,7 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <>
-      <Navbar user={{ name: session.user.name, email: session.user.email, role: session.user.role }} />
+      <Navbar labels={messages('nav', await getLocale())} user={{ name: session.user.name, email: session.user.email, role: session.user.role }} />
       <ViewerPrefsProvider value={prefs}>
       <main className="min-h-[70vh] bg-surface-50">{children}</main>
       </ViewerPrefsProvider>

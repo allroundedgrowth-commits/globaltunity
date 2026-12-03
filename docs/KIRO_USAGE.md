@@ -110,3 +110,8 @@ This file records actual usage for the Kiroween submission. Entries are added on
 ## 2026-12-03 (RSS and Atom feeds)
 - Feed items have no eligibility rules, deadlines or countries. Publishing them directly would mean inventing those fields, which the data-integrity steering forbids. So feeds fill an admin review queue, and "Create listing from this" fills in only the title, link and summary.
 - Every feed needs a written reuse permission. Feed addresses are limited to public https hosts, checked again on every redirect, with size and time limits. Tests cover a redirect to the cloud metadata address and a response over 1 MB.
+
+## 2026-12-03 (translations)
+- Added French, Spanish, Brazilian Portuguese and Swahili. The language comes from a cookie set by the switcher, then the browser's Accept-Language, then English. Signed-in users' choice is also saved to their profile.
+- Scope is stated honestly on screen: the drafts cover the navigation, the footer, and the sign-in and registration pages. A note in the chosen language says the other pages and some messages are still English. A native speaker should review the drafts before launch, especially the Swahili.
+- A unit test checks every draft has every key of the translated sections. A browser test switches to Swahili and back, and checks that a French browser gets French automatically.

@@ -1,3 +1,5 @@
+import { messages } from '@/lib/i18n'
+import { getLocale } from '@/lib/locale'
 import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
 import { auth } from '@/lib/auth'
@@ -16,7 +18,7 @@ export default async function PublicLayout({
 
   return (
     <>
-      <Navbar user={session?.user ? { name: session.user.name, email: session.user.email, role: (session.user as any).role } : null} />
+      <Navbar labels={messages('nav', await getLocale())} user={session?.user ? { name: session.user.name, email: session.user.email, role: (session.user as any).role } : null} />
       <ViewerPrefsProvider value={prefs}>
       <main>{children}</main>
       </ViewerPrefsProvider>
