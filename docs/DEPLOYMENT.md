@@ -64,6 +64,9 @@ The repo is set up for Vercel: `npm run vercel-build` (which Vercel runs automat
 ### Email sender
 Resend only sends from domains you own and have verified. A Gmail address cannot be used as the sender. Until you verify a domain, `onboarding@resend.dev` works **only for emails to the address your Resend account is registered with**; password-reset emails to anyone else are refused by Resend (the app logs the error and shows the user the usual reply). To send to all users: add a domain in Resend → Domains, add the DNS records it shows, then set `EMAIL_FROM` to e.g. `Globetunity <no-reply@yourdomain.com>` and redeploy.
 
+### Only `main` deploys
+`vercel.json` turns off Vercel builds for every branch except `main` (`git.deploymentEnabled`). Branch builds would need their own secrets and, if they shared the production database settings, would apply a branch's database changes to the live database before review. Pull requests are tested by GitHub Actions instead.
+
 ### Database changes on deploy
 Deploys run `prisma migrate deploy`, which applies the SQL files in `prisma/postgres/migrations` that the database has not seen yet, in order. It never generates or drops anything on its own. The first migration, `20261202000000_init`, creates every table.
 
