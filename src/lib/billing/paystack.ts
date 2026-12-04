@@ -32,7 +32,11 @@ export interface PaystackTransaction {
   customer?: { id?: number; customer_code?: string; email?: string } | null
 }
 
-export class PaystackError extends Error {}
+export class PaystackError extends Error {
+  constructor(message: string, readonly httpStatus?: number) {
+    super(message)
+  }
+}
 
 export class PaystackClient {
   constructor(private readonly secret: string, private readonly http: Fetch = fetch, private readonly base = 'https://api.paystack.co') {}
@@ -46,7 +50,7 @@ export class PaystackClient {
       cache: 'no-store',
     })
     const json = (await res.json().catch(() => null)) as { status?: boolean; data?: T } | null
-    if (!res.ok || !json?.status) throw new PaystackError(`Paystack ${method} ${path.split('?')[0].replace(/\/[A-Za-z0-9_.=-]{8,}/g, '/:id')} failed (HTTP ${res.status})`)
+    if (!res.ok || !json?.status) throw new PaystackError(`Paystack ${method} ${path.split('?')[0].replace(/\/[A-Za-z0-9_.=-]{8,}/g, '/:id')} failed (HTTP ${res.status})`, res.status)
     return json.data as T
   }
 

@@ -117,6 +117,20 @@ Stripe does not accept Kenyan businesses; Paystack does, and Kenyan businesses c
 
 The price shown on `/pricing` is read from the Paystack plan, so change it in Paystack, not in code. Pro limits are in `src/lib/entitlements.ts`.
 
+### Pro shows "Coming soon"
+
+Open `/api/health` and read the `billing` field:
+
+| `billing` | Meaning | Fix |
+|---|---|---|
+| `off` | This deployment cannot see both variables | Set both for **Production** (not only Preview), then **redeploy**: variable changes apply only to new deployments |
+| `key_rejected` | Paystack refused the secret key | Copy the **secret** key (`sk_test_…`/`sk_live_…`) again; the public key (`pk_…`) does not work |
+| `plan_not_found` | No plan with that code for this key | Use the plan code (`PLN_…`), not a payment page link, and create the plan in the same mode as the key (test plan with `sk_test_`, live plan with `sk_live_`) |
+| `unreachable` | Paystack did not answer | Try again later; the reason is in Vercel → Logs (`could not load the Paystack plan`) |
+| `ok` | Pro is on sale | |
+
+The build also refuses a secret key that does not start with `sk_test_`/`sk_live_` and a plan code that does not start with `PLN_`, and says which variable is wrong.
+
 ## Cookies, Europe and PWA
 
 The app shows a cookie-choice banner for essential or all cookies. It uses authentication and language-preference cookies only; there are no advertising or analytics cookies. The PWA manifest is `/manifest.webmanifest` and the service worker is `/sw.js`. The worker caches only public shell pages and does not cache admin, account, application, dashboard or API responses.
