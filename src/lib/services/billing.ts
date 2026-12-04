@@ -10,7 +10,7 @@ import prisma from '@/lib/db/client'
 import { env } from '@/lib/env'
 import { AppError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
-import { PaystackClient, type PaystackPlan, type PaystackSubscription } from '@/lib/billing/paystack'
+import { PaystackClient, PaystackError, type PaystackPlan, type PaystackSubscription } from '@/lib/billing/paystack'
 
 const DAY = 86_400_000
 /** Paystack retries a failed renewal; Pro stays on this long past the period end meanwhile. */
@@ -40,21 +40,38 @@ export function isProActive(s: { status: string; currentPeriodEnd: Date | null }
   return !s.currentPeriodEnd || s.currentPeriodEnd.getTime() + GRACE_MS > now.getTime()
 }
 
+/**
+ * Whether Pro can be sold, without revealing any configuration value:
+ * off = variables not set in this deployment; key_rejected = Paystack refused the secret key;
+ * plan_not_found = the plan code does not exist for this key (often a live plan with a test key,
+ * or the reverse); unreachable = Paystack did not answer.
+ */
+export type BillingStatus = 'off' | 'ok' | 'key_rejected' | 'plan_not_found' | 'unreachable'
+
+const failureOf = (err: unknown): BillingStatus => {
+  const s = err instanceof PaystackError ? err.httpStatus : undefined
+  return s === 401 || s === 403 ? 'key_rejected' : s === 400 || s === 404 ? 'plan_not_found' : 'unreachable'
+}
+
 let planCache: { at: number; plan: PaystackPlan } | null = null
-/** The Pro price as configured in Paystack, so the site never shows a price Paystack won't charge. */
-export async function proPlan(): Promise<PaystackPlan | null> {
-  if (!billingEnabled()) return null
-  if (planCache && Date.now() - planCache.at < 60 * 60 * 1000) return planCache.plan
+async function loadPlan(): Promise<{ status: BillingStatus; plan: PaystackPlan | null }> {
+  if (!billingEnabled()) return { status: 'off', plan: null }
+  if (planCache && Date.now() - planCache.at < 60 * 60 * 1000) return { status: 'ok', plan: planCache.plan }
   try {
     const { api, planCode } = client()
     const plan = await api.getPlan(planCode)
     planCache = { at: Date.now(), plan }
-    return plan
+    return { status: 'ok', plan }
   } catch (err) {
-    logger.error('could not load the Paystack plan', { err: String(err) })
-    return null
+    const status = failureOf(err)
+    logger.error('could not load the Paystack plan', { status, err: String(err) })
+    return { status, plan: null }
   }
 }
+
+/** The Pro price as configured in Paystack, so the site never shows a price Paystack won't charge. */
+export const proPlan = async (): Promise<PaystackPlan | null> => (await loadPlan()).plan
+export const billingStatus = async (): Promise<BillingStatus> => (await loadPlan()).status
 export const clearPlanCacheForTests = () => { planCache = null }
 
 export function formatPlanPrice(p: Pick<PaystackPlan, 'amount' | 'currency' | 'interval'>) {

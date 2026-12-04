@@ -24,8 +24,11 @@ const schema = z
     AUTH_GOOGLE_SECRET: z.string().optional().transform((s) => s || undefined),
     BLOB_READ_WRITE_TOKEN: z.string().optional().transform((s) => s || undefined),
     BLOB_STORE_ID: z.string().optional().transform((s) => s || undefined),
-    PAYSTACK_SECRET_KEY: z.string().optional().transform((s) => s || undefined),
-    PAYSTACK_PLAN_CODE: z.string().optional().transform((s) => s || undefined),
+    // Trimmed because pasted values often carry a trailing space or newline.
+    PAYSTACK_SECRET_KEY: z.string().optional().transform((s) => s?.trim() || undefined)
+      .refine((s) => !s || /^sk_(test|live)_\S+$/.test(s), 'PAYSTACK_SECRET_KEY must be the secret key that starts with sk_test_ or sk_live_. The public key (pk_...) does not work'),
+    PAYSTACK_PLAN_CODE: z.string().optional().transform((s) => s?.trim() || undefined)
+      .refine((s) => !s || /^PLN_\S+$/.test(s), 'PAYSTACK_PLAN_CODE must be the plan code that starts with PLN_ (Paystack -> Plans -> your plan). A payment page link such as paystack.shop/pay/... does not work'),
   })
   .superRefine((e, ctx) => {
     if (e.RATE_LIMIT_SCALE !== 1 && !isLocal(e.NEXT_PUBLIC_APP_URL)) {
