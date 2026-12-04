@@ -37,16 +37,19 @@ model User {
   createdAt         DateTime                @default(now())
   updatedAt         DateTime                @updatedAt
 
-  profile        UserProfile?
-  accounts       Account[]
-  sessions       Session[]
-  savedOpps      SavedOpportunity[]
-  applications   Application[]
-  recentlyViewed RecentlyViewedOpportunity[]
-  reminders      ReminderSent[]
-  documents      ApplicationDocument[]
-  subscription   Subscription?
-  memberships    OrganizationMember[]
+  profile             UserProfile?
+  accounts            Account[]
+  sessions            Session[]
+  savedOpps           SavedOpportunity[]
+  applications        Application[]
+  recentlyViewed      RecentlyViewedOpportunity[]
+  reminders           ReminderSent[]
+  documents           ApplicationDocument[]
+  subscription        Subscription?
+  memberships         OrganizationMember[]
+  createdCampaigns    ApplicationCampaign[]       @relation("CampaignCreator")
+  campaignPurchases   CampaignPurchase[]          @relation("CampaignPurchaser")
+  campaignSubmissions CampaignSubmission[]
 
   @@map("users")
 }
@@ -240,6 +243,7 @@ model Opportunity {
   applications   Application[]
   recentlyViewed RecentlyViewedOpportunity[]
   reports        OpportunityReport[]
+  campaigns      ApplicationCampaign[]
 
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
@@ -483,6 +487,7 @@ model Organization {
   members       OrganizationMember[]
   opportunities Opportunity[]
   submissions   OpportunitySubmission[]
+  campaigns     ApplicationCampaign[]
 
   @@map("organizations")
 }
@@ -500,6 +505,90 @@ model OrganizationMember {
   @@unique([organizationId, userId])
   @@index([userId])
   @@map("organization_members")
+}
+
+/// Paid application intake for one organisation-owned, verified opportunity. Payment only
+/// activates workflow software; it never changes the opportunity's rank, verification or featuring.
+model ApplicationCampaign {
+  id               String    @id @default(cuid())
+  organizationId   String
+  opportunityId    String
+  createdByUserId  String?
+  title            String
+  instructions     String?
+  questionsJson    String // JSON: CampaignQuestion[]; frozen once paid
+  status           String    @default("DRAFT") // DRAFT | PAYMENT_PENDING | ACTIVE | CLOSED
+  opensAt          DateTime
+  closesAt         DateTime
+  consentVersion   String    @default("campaign-consent-v1")
+  retentionDays    Int       @default(180)
+  paidAt           DateTime?
+  activePurchaseId String?   @unique // purchase whose payment activated access; used for refunds/disputes
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  opportunity  Opportunity          @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
+  creator      User?                @relation("CampaignCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  purchases    CampaignPurchase[]
+  submissions  CampaignSubmission[]
+
+  @@index([opportunityId])
+  @@index([organizationId, status])
+  @@index([status, opensAt, closesAt])
+  @@map("application_campaigns")
+}
+
+/// One Paystack checkout attempt. Expected price and product are stored before redirecting;
+/// callback/webhook fulfilment compares the verified transaction to this immutable row.
+model CampaignPurchase {
+  id                String    @id @default(cuid())
+  campaignId        String
+  initiatedByUserId String?
+  reference         String    @unique
+  productCode       String
+  amountMinor       Int
+  currency          String
+  checkoutUrl       String?
+  status            String    @default("PENDING") // PENDING | PAID | FAILED | DUPLICATE | NEEDS_REFUND | REFUNDED | DISPUTED
+  paidAt            DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  campaign  ApplicationCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  purchaser User?               @relation("CampaignPurchaser", fields: [initiatedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([campaignId, status])
+  @@map("campaign_purchases")
+}
+
+/// The official provider-facing application, separate from the applicant's private tracker.
+model CampaignSubmission {
+  id               String    @id @default(cuid())
+  campaignId       String
+  userId           String
+  answersJson      String? // erased immediately on withdrawal and after retention expires
+  status           String    @default("SUBMITTED") // SUBMITTED | IN_REVIEW | SHORTLISTED | DECLINED | WITHDRAWN | PURGED
+  screeningVerdict String // ELIGIBLE | ELIGIBILITY_UNKNOWN | NOT_ELIGIBLE
+  screeningJson    String // JSON: criterion verdict/message only; no raw profile values
+  consentVersion   String
+  submittedAt      DateTime  @default(now())
+  reviewedAt       DateTime?
+  reviewedBy       String?
+  decisionNote     String?
+  withdrawnAt      DateTime?
+  purgeAt          DateTime
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  campaign ApplicationCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user     User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, userId])
+  @@index([campaignId, status])
+  @@index([userId, createdAt])
+  @@index([purgeAt, status])
+  @@map("campaign_submissions")
 }
 
 /// An RSS or Atom feed an admin has permission to reuse. Items land in a review queue; nothing is

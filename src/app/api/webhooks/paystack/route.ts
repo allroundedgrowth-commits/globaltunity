@@ -3,6 +3,7 @@ import { env } from '@/lib/env'
 import { logger } from '@/lib/logger'
 import { verifyPaystackSignature } from '@/lib/billing/paystack'
 import { handlePaystackEvent } from '@/lib/services/billing'
+import { handleCampaignPaystackEvent } from '@/lib/services/campaigns'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
   }
   try {
-    await handlePaystackEvent(event)
+    if (!(await handleCampaignPaystackEvent(event))) await handlePaystackEvent(event)
   } catch (err) {
     logger.error('Paystack webhook failed', { event: event.event, err: String(err) })
     return NextResponse.json({ error: 'Processing failed' }, { status: 500 })

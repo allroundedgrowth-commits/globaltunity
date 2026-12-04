@@ -95,14 +95,32 @@ export async function removeMember(organizationId: string, memberUserId: string)
 export async function deleteOrganization(organizationId: string) {
   const user = await requireUser()
   await requireMember(user.id, organizationId, true)
+  if (await prisma.applicationCampaign.count({ where: { organizationId } })) {
+    throw new AppError('CONFLICT', 'An organisation with campaign financial records cannot be deleted. Contact support if it must be closed.')
+  }
   // Listings stay (they were reviewed and may be tracked by users); they just lose the link.
   await prisma.organization.delete({ where: { id: organizationId } })
   await audit(user.id, 'ORG_DELETED', organizationId)
 }
 
+/** Refuses account deletion before files or ownership are changed when campaign history has no successor owner. */
+export async function assertOrganizationsCanBeHandedOver(userId: string) {
+  const owned = await prisma.organizationMember.findMany({ where: { userId, role: 'OWNER' }, select: { organizationId: true } })
+  for (const { organizationId } of owned) {
+    const [next, campaigns] = await Promise.all([
+      prisma.organizationMember.findFirst({ where: { organizationId, userId: { not: userId } }, select: { id: true } }),
+      prisma.applicationCampaign.count({ where: { organizationId } }),
+    ])
+    if (!next && campaigns) throw new AppError('CONFLICT', 'Add another organisation member before deleting this account; campaign records need a new owner')
+  }
+}
+
 /** Before an account is deleted: hand each owned organisation to its longest-standing member, or delete it. */
 export async function handOverOrganizations(userId: string) {
   const owned = await prisma.organizationMember.findMany({ where: { userId, role: 'OWNER' }, select: { organizationId: true } })
+  // Check first so account deletion cannot partly mutate organisations before discovering
+  // that a campaign's financial history would be orphaned.
+  await assertOrganizationsCanBeHandedOver(userId)
   for (const { organizationId } of owned) {
     const next = await prisma.organizationMember.findFirst({ where: { organizationId, userId: { not: userId } }, orderBy: { createdAt: 'asc' } })
     if (next) {
@@ -141,11 +159,13 @@ export async function manageOrganization(userId: string, slug: string) {
     include: {
       members: { orderBy: { createdAt: 'asc' }, select: { role: true, userId: true, user: { select: { name: true, email: true } } } },
       submissions: { orderBy: { createdAt: 'desc' }, take: 50, select: { id: true, title: true, status: true, reviewNote: true, createdAt: true, opportunityId: true } },
+      campaigns: { orderBy: { createdAt: 'desc' }, take: 50, select: { id: true, title: true, status: true, paidAt: true, opensAt: true, closesAt: true, _count: { select: { submissions: true } } } },
     },
   })
   const me = org?.members.find((m) => m.userId === userId)
   if (!org || !me) return null
-  return { org, role: me.role }
+  const now = new Date()
+  return { org: { ...org, campaigns: org.campaigns.map((c) => ({ ...c, status: c.closesAt < now ? 'CLOSED' : c.status })) }, role: me.role }
 }
 
 /** For submissions: the organisation id if the user is a member, otherwise an error. */

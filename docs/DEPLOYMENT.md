@@ -30,7 +30,8 @@ Later optimisation, not required: convert list columns to `String[]` with GIN in
 | `EMAIL_OUTBOX` | never | Test only; refused unless the app URL is localhost |
 | `TRUST_PROXY` | recommended off Vercel | `true` only behind a proxy that overwrites `X-Forwarded-For`; defaults to true on Vercel |
 | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | no | Turns on "Continue with Google". Create an OAuth client (Web application) in Google Cloud Console → APIs & Services → Credentials. Authorised redirect URI: `https://<your-domain>/api/auth/callback/google`. Set both or neither. |
-| `PAYSTACK_SECRET_KEY`, `PAYSTACK_PLAN_CODE` | no | Turns on Pro payments. See "Pro payments (Paystack)" below. Set both or neither. |
+| `PAYSTACK_SECRET_KEY`, `PAYSTACK_PLAN_CODE` | no | Turns on applicant Pro payments. See "Pro payments (Paystack)" below. Set both or neither. |
+| `PAYSTACK_CAMPAIGN_AMOUNT_MINOR`, `PAYSTACK_CAMPAIGN_CURRENCY` | no | Turns on paid funder application campaigns. Requires `PAYSTACK_SECRET_KEY`; amount is in minor units (KES 5,000 = `500000`). |
 | Vercel Blob (private store) | no | Turns on document uploads. Vercel → Storage → Create → Blob → access **Private**, connect it to the project. Vercel adds `BLOB_STORE_ID` (or set `BLOB_READ_WRITE_TOKEN`). Without it, the upload panel says uploads are not set up. |
 | `OPENAI_API_KEY`, `AI_MODEL` | no | Without a key the assistant answers from stored data only |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | for first seed | Production seed refuses to run without them. Used only when the account does not exist yet |
@@ -116,6 +117,21 @@ Stripe does not accept Kenyan businesses; Paystack does, and Kenyan businesses c
 4. In Vercel set `PAYSTACK_SECRET_KEY` and `PAYSTACK_PLAN_CODE`, then redeploy.
 
 The price shown on `/pricing` is read from the Paystack plan, so change it in Paystack, not in code. Pro limits are in `src/lib/entitlements.ts`.
+
+## Funder application campaigns
+
+Opportunity submission, publication, applicant access and organic ranking remain free. A verified organisation may pay a one-time fee for application intake, custom questions, deterministic eligibility summaries, owner decisions and CSV export. The fee never changes listing verification, featuring, search ranking or matching.
+
+Set these for Production and redeploy:
+
+| Variable | Example | Meaning |
+|---|---|---|
+| `PAYSTACK_CAMPAIGN_AMOUNT_MINOR` | `500000` | KES 5,000 in Paystack minor units |
+| `PAYSTACK_CAMPAIGN_CURRENCY` | `KES` | `KES` or `USD` |
+
+The existing `PAYSTACK_SECRET_KEY` is shared. Campaigns are one-time transactions, so they do not need another Paystack plan code. A reasonable launch test is KES 5,000 per campaign; change it after talking to funders. `/api/health` reports `campaignBilling: "ok"` when the fee is configured.
+
+Only the verified organisation owner sees applications. Applicants consent before submission, may withdraw and erase answers, and answers are purged 180 days after closing. The first release does not collect applicant files. See `.kiro/specs/17-funder-campaigns/`.
 
 ### Pro shows "Coming soon"
 

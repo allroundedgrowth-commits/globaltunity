@@ -62,6 +62,10 @@ export class PaystackClient {
     return this.call<{ authorization_url: string; reference: string }>('POST', '/transaction/initialize', p)
   }
 
+  initializeOneTime(p: { email: string; amount: number; currency: string; reference: string; callback_url: string; metadata: Record<string, string> }) {
+    return this.call<{ authorization_url: string; reference: string }>('POST', '/transaction/initialize', p)
+  }
+
   verify(reference: string) {
     return this.call<PaystackTransaction>('GET', `/transaction/verify/${encodeURIComponent(reference)}`)
   }
