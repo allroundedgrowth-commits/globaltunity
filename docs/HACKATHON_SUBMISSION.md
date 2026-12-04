@@ -14,7 +14,7 @@ Requirements below are taken from AWS's Japanese summary of the official Devpost
 | `/.kiro` directory at the repo root, not in `.gitignore` | Yes: specs, steering, hooks, agent briefs |
 | Working app URL, with judge sign-in details if needed | **Blocked on the Vercel deploy** (docs/DEPLOYMENT.md) |
 | Text description of features | Draft below |
-| Demo video under 3 minutes, on YouTube, showing the app running | **To record.** Script: docs/DEMO_SCRIPT.md |
+| Demo video under 3 minutes, on YouTube, showing the app running | **Recorded, not yet on YouTube.** 2:50: docs/video/globetunity-demo.mp4, captions docs/video/globetunity-demo.srt, narration docs/video/narration-script.md. Upload it to YouTube as public and add the link on Devpost. |
 | Write-up of how Kiro was used | Draft below; full log in docs/KIRO_USAGE.md |
 | One category chosen | Frankenstein |
 | Everything in English | Yes |

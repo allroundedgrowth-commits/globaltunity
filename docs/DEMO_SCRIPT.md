@@ -1,5 +1,7 @@
 # Demo video script (under 3 minutes)
 
+The recorded video is [docs/video/globetunity-demo.mp4](video/globetunity-demo.mp4) (2:50). Its final narration is in [docs/video/narration-script.md](video/narration-script.md). This file is the original plan.
+
 Rules: under 3 minutes (judges may stop watching at 3:00), public on YouTube, showing the app running on the device it was built for. No third-party trademarks or copyrighted music without permission. Judges score Presentation on whether the video shows the app working end to end and makes clear what problem it solves, for whom, and why.
 
 Record on the live Vercel site if it is deployed. Otherwise use a local production build (`npm run build && npm start`) with the seeded development accounts:
