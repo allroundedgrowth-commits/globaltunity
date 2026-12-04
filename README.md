@@ -5,9 +5,10 @@
 ## What it does
 
 - **Discover.** Search and filter by country of residence, citizenship, education, field, funding, deadline, age, experience, format and checking status. Every listing shows where its information came from and when it was checked.
-- **Qualify.** A deterministic engine compares each listing's stated rules with your profile and returns a 0–100 score and a label (Strong Match, Eligible, Potential Match, Eligibility Unknown, Not Eligible). Each result lists why you match, what needs confirming and why you may not qualify. A failed required rule always means Not Eligible, and missing data is never treated as a pass.
+- **Qualify.** A deterministic engine compares each listing's stated rules with your profile and returns a clear eligibility label with reasons. It shows a score only when required eligibility can be assessed; missing required information is labelled “Eligibility needs confirmation”, never guessed.
 - **Ask.** An assistant answers questions about a listing from the stored record and your eligibility result, keeping facts from the listing apart from AI suggestions. Without an API key it answers from the stored data alone.
 - **Apply.** Track applications with a checklist built from the listing's stated requirements, your own deadlines, notes, statuses and the Radar dashboard. Every number on the dashboard is counted from your data.
+- **Providers.** Verified organisations can publish listings for free. They may pay a one-time fee to run a consented application campaign with custom questions, advisory eligibility summaries, decisions and CSV export; payment never affects ranking or verification.
 - **Secure.** Two-factor sign-in with an authenticator app and recovery codes; required for admins.
 - **Administer.**
   - Add and edit listings, and verify them against the official source (with an audit trail).
@@ -53,6 +54,7 @@ Next.js 15 (App Router), React 19, TypeScript, Prisma (SQLite for development, P
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md): PostgreSQL, environment variables, hosting steps
 - [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md): checks run and known limits
 - [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md): import rules and how to add sources
+- [`docs/ETHICAL_REVENUE.md`](docs/ETHICAL_REVENUE.md): what stays free, paid campaign tools, applicant privacy and ranking independence
 - [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md): how Kiro was used, entry by entry
 - [`docs/HACKATHON_SUBMISSION.md`](docs/HACKATHON_SUBMISSION.md): Kiroween 2026 checklist and submission text
 - [`docs/video/globetunity-demo.mp4`](docs/video/globetunity-demo.mp4): the 2:50 demo video, with [captions](docs/video/globetunity-demo.srt) and [narration](docs/video/narration-script.md)

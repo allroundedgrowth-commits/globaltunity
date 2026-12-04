@@ -29,6 +29,8 @@ const schema = z
       .refine((s) => !s || /^sk_(test|live)_\S+$/.test(s), 'PAYSTACK_SECRET_KEY must be the secret key that starts with sk_test_ or sk_live_. The public key (pk_...) does not work'),
     PAYSTACK_PLAN_CODE: z.string().optional().transform((s) => s?.trim() || undefined)
       .refine((s) => !s || /^PLN_\S+$/.test(s), 'PAYSTACK_PLAN_CODE must be the plan code that starts with PLN_ (Paystack -> Plans -> your plan). A payment page link such as paystack.shop/pay/... does not work'),
+    PAYSTACK_CAMPAIGN_AMOUNT_MINOR: z.preprocess((v) => v === '' || v === undefined ? undefined : v, z.coerce.number().int().min(100).max(100_000_000).optional()),
+    PAYSTACK_CAMPAIGN_CURRENCY: z.string().trim().toUpperCase().regex(/^(KES|USD)$/, 'Use KES or USD').optional().or(z.literal('').transform(() => undefined)),
   })
   .superRefine((e, ctx) => {
     if (e.RATE_LIMIT_SCALE !== 1 && !isLocal(e.NEXT_PUBLIC_APP_URL)) {
@@ -40,8 +42,14 @@ const schema = z
     if (!!e.RESEND_API_KEY !== !!e.EMAIL_FROM) {
       ctx.addIssue({ code: 'custom', path: ['EMAIL_FROM'], message: 'Set RESEND_API_KEY and EMAIL_FROM together' })
     }
-    if (!!e.PAYSTACK_SECRET_KEY !== !!e.PAYSTACK_PLAN_CODE) {
-      ctx.addIssue({ code: 'custom', path: ['PAYSTACK_PLAN_CODE'], message: 'Set PAYSTACK_SECRET_KEY and PAYSTACK_PLAN_CODE together' })
+    if (e.PAYSTACK_PLAN_CODE && !e.PAYSTACK_SECRET_KEY) {
+      ctx.addIssue({ code: 'custom', path: ['PAYSTACK_SECRET_KEY'], message: 'Set PAYSTACK_SECRET_KEY to enable applicant Pro' })
+    }
+    if (!!e.PAYSTACK_CAMPAIGN_AMOUNT_MINOR !== !!e.PAYSTACK_CAMPAIGN_CURRENCY) {
+      ctx.addIssue({ code: 'custom', path: ['PAYSTACK_CAMPAIGN_CURRENCY'], message: 'Set PAYSTACK_CAMPAIGN_AMOUNT_MINOR and PAYSTACK_CAMPAIGN_CURRENCY together' })
+    }
+    if (e.PAYSTACK_CAMPAIGN_AMOUNT_MINOR && !e.PAYSTACK_SECRET_KEY) {
+      ctx.addIssue({ code: 'custom', path: ['PAYSTACK_SECRET_KEY'], message: 'Set PAYSTACK_SECRET_KEY to enable funder campaigns' })
     }
     if (!!e.AUTH_GOOGLE_ID !== !!e.AUTH_GOOGLE_SECRET) {
       ctx.addIssue({ code: 'custom', path: ['AUTH_GOOGLE_SECRET'], message: 'Set AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET together' })

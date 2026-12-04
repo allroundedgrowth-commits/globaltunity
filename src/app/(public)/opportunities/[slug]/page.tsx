@@ -19,6 +19,7 @@ import { calculateMatch } from '@/lib/matching/engine'
 import { formatCurrency } from '@/lib/utils/format'
 import { UsdEquivalent } from '@/components/opportunities/UsdEquivalent'
 import { postedBy } from '@/lib/services/organizations'
+import { activeCampaignForOpportunity } from '@/lib/services/campaigns'
 import { getCountryName } from '@/lib/utils/countries'
 import { EDUCATION_LEVEL_LABELS, FUNDING_TYPE_LABELS, VERIFICATION_LABELS, type OpportunityWithCategory } from '@/types'
 
@@ -74,7 +75,7 @@ export default async function OpportunityDetailPage({ params }: Props) {
   const { slug } = await params
   const [o, session] = await Promise.all([getOpportunityBySlug(slug), auth()])
   if (!o || o.status === 'DRAFT' || o.status === 'ARCHIVED') notFound()
-  const org = await postedBy(o.id)
+  const [org, campaign] = await Promise.all([postedBy(o.id), activeCampaignForOpportunity(o.id)])
 
   const userId = session?.user?.id
   const [profile, savedIds, existingApp] = userId
@@ -191,6 +192,13 @@ export default async function OpportunityDetailPage({ params }: Props) {
 
           <aside className="space-y-5">
             <div className="card p-5 space-y-3">
+              {campaign && (
+                <div className="rounded-lg border border-brand-200 bg-brand-50 p-3">
+                  <p className="text-sm font-semibold text-brand-800">Apply through Globetunity</p>
+                  <p className="mt-1 text-xs text-surface-600">{campaign.organization.name} is accepting applications here until {campaign.closesAt.toISOString().slice(0, 10)}.</p>
+                  <Link href={`/opportunities/${o.slug}/apply`} className={buttonClass({ size: 'sm' }, 'mt-3 w-full')}>Start provider application</Link>
+                </div>
+              )}
               <a href={o.applicationUrl} target="_blank" rel="noopener noreferrer" className={buttonClass({}, 'w-full')}>
                 Go to official application <ExternalLink size={14} aria-hidden />
               </a>

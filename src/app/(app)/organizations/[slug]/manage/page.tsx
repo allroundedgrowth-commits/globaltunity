@@ -27,7 +27,14 @@ export default async function ManageOrganizationPage({ params }: { params: Promi
           <Link href={`/organizations/${org.slug}`} className="text-brand-600 hover:underline">View public page</Link>
         </p>
         <Link href={`/submit?org=${org.slug}`} className={buttonClass({}, 'mt-4')}>Submit a listing for {org.name}</Link>
+        {isOwner && <Link href={`/organizations/${org.slug}/campaigns/new`} className={buttonClass({ variant: 'secondary' }, 'ml-2 mt-4')}>Run a paid application campaign</Link>}
       </div>
+
+      {isOwner && <section className="card p-6" aria-labelledby="org-campaigns">
+        <div className="flex items-center justify-between gap-3"><h2 id="org-campaigns" className="text-lg font-semibold text-surface-900">Application campaigns</h2>{isOwner && <Link href={`/organizations/${org.slug}/campaigns/new`} className="text-sm font-medium text-brand-700 hover:underline">New campaign</Link>}</div>
+        <p className="mt-1 text-xs text-surface-500">Listings stay free. Campaign fees pay for application intake and review tools, never ranking.</p>
+        {org.campaigns.length === 0 ? <p className="mt-3 text-sm text-surface-600">None yet.</p> : <ul className="mt-3 divide-y divide-surface-100 text-sm">{org.campaigns.map((c) => <li key={c.id} className="flex items-center justify-between gap-3 py-2"><div><Link href={`/organizations/${org.slug}/campaigns/${c.id}`} className="font-medium text-brand-700 hover:underline">{c.title}</Link><p className="text-xs text-surface-500">{c._count.submissions} applications · closes {c.closesAt.toISOString().slice(0, 10)}</p></div><span className="text-xs text-surface-500">{c.status}</span></li>)}</ul>}
+      </section>}
 
       <section className="card p-6" aria-labelledby="org-subs">
         <h2 id="org-subs" className="text-lg font-semibold text-surface-900 mb-3">Submitted listings</h2>

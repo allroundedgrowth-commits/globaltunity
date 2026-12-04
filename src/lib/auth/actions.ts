@@ -14,7 +14,7 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { changePassword, revokeAllSessions } from '@/lib/services/account'
 import { deleteStoredFiles } from '@/lib/services/documents'
-import { handOverOrganizations } from '@/lib/services/organizations'
+import { assertOrganizationsCanBeHandedOver, handOverOrganizations } from '@/lib/services/organizations'
 import { sendVerificationEmail, verifyEmailToken } from '@/lib/services/email-verification'
 import { registerSchema, loginSchema, forgotSchema, resetSchema, changePasswordSchema } from './schemas'
 
@@ -202,6 +202,8 @@ export async function deleteAccountAction(raw: unknown): Promise<ActionResult> {
   if (user.role === 'SUPER_ADMIN' && (await prisma.user.count({ where: { role: 'SUPER_ADMIN' } })) <= 1) {
     return { ok: false, error: 'You are the only super admin. Make someone else super admin first.' }
   }
+  try { await assertOrganizationsCanBeHandedOver(session.user.id) }
+  catch (e) { if (e instanceof AppError) return { ok: false, error: e.message }; throw e }
   await deleteStoredFiles({ userId: session.user.id })
   await handOverOrganizations(session.user.id)
   await prisma.user.delete({ where: { id: session.user.id } })
