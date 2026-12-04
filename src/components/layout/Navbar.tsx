@@ -68,10 +68,16 @@ export function Navbar({ user, labels = enMessages.nav }: NavbarProps) {
 
           {/* Right side */}
           <div className="hidden md:flex items-center gap-3">
+            {user && (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && (
+              <Link href="/admin" className={buttonClass({ variant: 'secondary', size: 'sm' })}><Settings size={15} aria-hidden /> {L.admin}</Link>
+            )}
             {user ? (
               <div className="relative">
                 <button
                   onClick={() => setUserMenuOpen(!userMenuOpen)}
+                  aria-expanded={userMenuOpen}
+                  aria-controls="account-menu"
+                  aria-haspopup="menu"
                   className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-surface-50 transition-colors"
                 >
                   <div className="w-7 h-7 rounded-full bg-brand-gradient flex items-center justify-center">
@@ -88,7 +94,7 @@ export function Navbar({ user, labels = enMessages.nav }: NavbarProps) {
                 {userMenuOpen && (
                   <>
                     <div className="fixed inset-0 z-10" onClick={() => setUserMenuOpen(false)} />
-                    <div className="absolute right-0 top-full mt-1 w-52 bg-white rounded-xl border border-surface-200 shadow-modal z-20 py-1 overflow-hidden">
+                    <div id="account-menu" role="menu" className="absolute right-0 top-full mt-1 w-52 bg-white rounded-xl border border-surface-200 shadow-modal z-20 py-1 overflow-hidden">
                       <div className="px-3 py-2 border-b border-surface-100">
                         <p className="text-xs font-medium text-surface-500">{L.signedInAs}</p>
                         <p className="text-sm font-semibold text-surface-900 truncate">{user.email}</p>
@@ -174,6 +180,8 @@ export function Navbar({ user, labels = enMessages.nav }: NavbarProps) {
             className="md:hidden p-2 rounded-lg hover:bg-surface-100"
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label={L.menu}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-menu"
           >
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
@@ -182,7 +190,7 @@ export function Navbar({ user, labels = enMessages.nav }: NavbarProps) {
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-surface-200 bg-white">
+        <div id="mobile-menu" className="md:hidden border-t border-surface-200 bg-white">
           <div className="container-page py-3 space-y-1">
             {navLinks.map((link) => (
               <Link
@@ -204,6 +212,7 @@ export function Navbar({ user, labels = enMessages.nav }: NavbarProps) {
                   <Link href="/account/security" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>{L.security}</Link>
                   <Link href="/account/billing" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>{L.billing}</Link>
                   <Link href="/organizations" className="block px-3 py-2 text-sm text-surface-700" onClick={() => setMobileOpen(false)}>{L.organisations}</Link>
+                  {(user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && <Link href="/admin" className="flex items-center gap-2 px-3 py-2 text-sm font-semibold text-brand-700" onClick={() => setMobileOpen(false)}><Settings size={15} aria-hidden />{L.admin}</Link>}
                   <form action={logoutAction}><button type="submit" className="block w-full text-left px-3 py-2 text-sm text-danger-600">{L.signOut}</button></form>
                 </>
               ) : (

@@ -180,3 +180,9 @@ This file records actual usage for the Kiroween submission. Entries are added on
 - Reworked the landing hero to a solid forest-green theme with no gradient, a responsive accessible carousel, keyboard controls, pause/play, reduced-motion-friendly behavior, and credited Pexels photos. The carousel is decorative support for the existing CTAs; essential copy remains text.
 - Investigated payment choices for a Kenyan operator. Paystack remains the practical integration: Kenyan businesses, KES, international cards and USD settlement are supported; M-Pesa does not support recurring subscriptions. Paddle is a possible later Merchant-of-Record option, but would require a new integration and approval. Lemon Squeezy and PayPal have country/availability uncertainty, so neither replaced Paystack.
 - Confirmed and documented the business rule: no applicant or organisation pays to list an opportunity. Paystack remains only for optional applicant Pro productivity features.
+
+## 2026-12-03 (admin usability)
+- Made the admin dashboard easier to discover: admins now get a visible Admin button on desktop and an Admin item in the mobile menu.
+- Added disclosure semantics (`aria-expanded`, `aria-controls`, `aria-haspopup`) to account and mobile menus.
+- Added a responsive admin header, keyboard skip link, active-section styling and `aria-current` to the admin navigation.
+- Added mobile admin navigation and accessibility browser tests. Tests: 233 Vitest, 49 Playwright.
