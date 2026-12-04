@@ -32,7 +32,7 @@
     "ELIGIBLE": "Eligible",
     "STRONG_MATCH": "Strong Match",
     "POTENTIAL_MATCH": "Potential Match",
-    "ELIGIBILITY_UNKNOWN": "Eligibility Unknown",
+    "ELIGIBILITY_UNKNOWN": "Eligibility needs confirmation",
     "NOT_ELIGIBLE": "Not Eligible"
   },
   "cycle": {

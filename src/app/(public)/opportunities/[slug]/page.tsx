@@ -213,8 +213,8 @@ export default async function OpportunityDetailPage({ params }: Props) {
             {match ? (
               <>
                 <MatchScore match={match} />
-                {match.needsConfirmation.some((t) => t.startsWith('Add your')) && (
-                  <Link href="/profile" className={buttonClass({ variant: 'secondary', size: 'sm' }, 'w-full')}>Complete my profile</Link>
+                {match.factors.some((factor) => factor.verdict === 'UNKNOWN' && factor.confirmationSource === 'PROFILE') && (
+                  <Link href="/profile" className={buttonClass({ variant: 'secondary', size: 'sm' }, 'w-full')}>Complete my profile and recalculate</Link>
                 )}
               </>
             ) : (

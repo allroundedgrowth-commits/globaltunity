@@ -15,6 +15,8 @@ export interface RequirementResult {
   verdict: Verdict
   code: string
   message: string
+  /** Which side needs information when verdict is UNKNOWN. */
+  confirmationSource?: 'PROFILE' | 'LISTING' | 'MANUAL'
   /** Share of required items matched, for skills (0..1). */
   ratio?: number
 }
@@ -38,8 +40,14 @@ export const HARD_IDS: readonly RequirementId[] = ['availability', 'country', 'e
 export const EDUCATION_SCALE: readonly EducationLevel[] = ['SECONDARY', 'UNDERGRADUATE', 'POSTGRADUATE', 'PHD', 'POSTDOC']
 
 const label = (l: EducationLevel) => EDUCATION_LEVEL_LABELS[l]
+const confirmationSource = (verdict: Verdict, code: string): RequirementResult['confirmationSource'] => {
+  if (verdict !== 'UNKNOWN') return undefined
+  if (code === 'COUNTRIES_NOT_STATED') return 'LISTING'
+  if (code === 'OFF_SCALE' || code === 'SCALE_MISMATCH') return 'MANUAL'
+  return 'PROFILE'
+}
 const r = (id: RequirementId, tier: Tier, verdict: Verdict, code: string, message: string, ratio?: number): RequirementResult =>
-  ({ id, tier, verdict, code, message, ...(ratio !== undefined ? { ratio } : {}) })
+  ({ id, tier, verdict, code, message, ...(confirmationSource(verdict, code) ? { confirmationSource: confirmationSource(verdict, code) } : {}), ...(ratio !== undefined ? { ratio } : {}) })
 
 /** Whole years between two dates, computed on UTC calendar dates. */
 export function ageAt(dob: Date, at: Date): number {

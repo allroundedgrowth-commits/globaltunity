@@ -45,7 +45,12 @@ export function ProfileSectionForm({ step, initial, categories, mode, required, 
   }, [])
 
   function go(next: number) {
-    if (mode === 'edit') return
+    if (mode === 'edit') {
+      // Opportunity scores are computed from the current profile on each render.
+      // Refreshing here makes every visible recommendation recalculate immediately.
+      router.refresh()
+      return
+    }
     router.push(next > lastStep ? '/dashboard' : `/onboarding/${next}`)
     router.refresh()
   }
