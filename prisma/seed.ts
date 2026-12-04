@@ -13,6 +13,7 @@ import { importOpportunities } from '../src/lib/ingest/import'
 import { JsonFileSource } from '../src/lib/ingest/json-file-source'
 import { sealSecret } from '../src/lib/auth/secret-box'
 import { DEV_ADMIN_TOTP_SECRET } from '../src/lib/auth/dev-totp'
+import { normaliseEmail, seedAdmin } from '../src/lib/db/seed-admin'
 
 const prisma = new PrismaClient()
 
@@ -95,17 +96,28 @@ async function main() {
       continue
     }
     if (a.password.length < 12 && isProd) throw new Error(`${a.name}: password too short for production`)
-    await prisma.user.upsert({
-      where: { email: a.email },
-      update: {},
-      create: {
-        name: a.name,
-        email: a.email,
-        password: await bcrypt.hash(a.password, 12),
-        role: a.role,
-        profile: { create: a.profile },
-      },
-    })
+    a.email = normaliseEmail(a.email)
+    if (a.role === 'SUPER_ADMIN') {
+      const reset = process.env.SEED_ADMIN_RESET === 'true'
+      const result = await seedAdmin(prisma, { email: a.email, password: a.password, name: a.name, reset, profile: a.profile })
+      if (result === 'unchanged') {
+        console.log(`ℹ ${a.name}: ${a.email} already exists, password and role left as they are (set SEED_ADMIN_RESET=true once to reset them)`)
+      } else if (result === 'reset') {
+        console.log(`🔁 ${a.name}: ${a.email} password reset and role set to SUPER_ADMIN. Remove SEED_ADMIN_RESET now.`)
+      }
+    } else {
+      await prisma.user.upsert({
+        where: { email: a.email },
+        update: {},
+        create: {
+          name: a.name,
+          email: a.email,
+          password: await bcrypt.hash(a.password, 12),
+          role: a.role,
+          profile: { create: a.profile },
+        },
+      })
+    }
     // Development only: the dev admin gets a fixed, documented TOTP secret so local and CI
     // e2e tests can sign in. Production admins enrol on first sign-in instead.
     if (!isProd && a.role === 'SUPER_ADMIN') {
