@@ -84,8 +84,11 @@ describe('admin access control', () => {
     as(ids.sam, 'SUPER_ADMIN')
     await expect(admin.setRole(ids.sam, 'USER')).rejects.toMatchObject({ code: 'CONFLICT' })
     await admin.setRole(ids.bob, 'ADMIN')
-    expect((await prisma.user.findUniqueOrThrow({ where: { id: ids.bob } })).role).toBe('ADMIN')
+    const promoted = await prisma.user.findUniqueOrThrow({ where: { id: ids.bob } })
+    expect(promoted.role).toBe('ADMIN')
+    expect(promoted.sessionVersion).toBe(1)
     await admin.setRole(ids.bob, 'USER')
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: ids.bob } })).sessionVersion).toBe(2)
   })
 })
 

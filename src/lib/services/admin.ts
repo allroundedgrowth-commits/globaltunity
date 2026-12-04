@@ -289,7 +289,10 @@ export async function setRole(userId: string, role: string) {
       const supers = await tx.user.count({ where: { role: 'SUPER_ADMIN' } })
       if (supers <= 1) throw new AppError('CONFLICT', 'There must be at least one super admin')
     }
-    await tx.user.update({ where: { id: userId }, data: { role } })
+    if (target.role === role) return
+    // Revoke existing JWTs so middleware and navigation cannot retain the old role.
+    // The user signs in again and receives the current database role.
+    await tx.user.update({ where: { id: userId }, data: { role, sessionVersion: { increment: 1 } } })
     await audit(tx, actor.id, 'SET_ROLE', 'User', userId, { from: target.role, to: role })
   })
 }

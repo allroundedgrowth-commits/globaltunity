@@ -14,11 +14,16 @@ export const authConfig = {
       const { pathname } = request.nextUrl
       const role = auth?.user?.role
 
-      if (pathname.startsWith('/admin') || pathname.startsWith('/api/admin')) {
-        if (role !== 'ADMIN' && role !== 'SUPER_ADMIN') return false
-        // Admins need a session created with a second factor (spec 13 R3.7).
-        if (!auth?.user?.mfa) return Response.redirect(new URL('/account/security?reason=admin', request.nextUrl))
-        return true
+      if (pathname.startsWith('/admin')) {
+        // The Edge middleware cannot read the database, so its JWT role may be stale
+        // after a promotion or demotion. Require a signed-in user here and let the
+        // admin layout re-read the current role and TOTP enrolment from the database.
+        return !!auth?.user
+      }
+      if (pathname.startsWith('/api/admin')) {
+        // There are currently no routes here. Keep this fail-closed claim check for
+        // any future handler; that handler must also use the database-backed guard.
+        return (role === 'ADMIN' || role === 'SUPER_ADMIN') && auth?.user?.mfa === true
       }
       if (PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
         return !!auth?.user
