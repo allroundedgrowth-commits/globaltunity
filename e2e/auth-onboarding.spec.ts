@@ -122,7 +122,9 @@ test('logout, wrong password, login, and non-admin blocked from /admin', async (
   await page.waitForURL('**/dashboard')
 
   await page.goto('/admin')
-  await expect(page).toHaveURL(/\/auth\/login/)
+  // Middleware admits the signed-in request so the database-backed admin layout
+  // can decide using the current role. A regular user is sent back to their dashboard.
+  await expect(page).toHaveURL(/\/dashboard/)
 })
 
 test('password reset: token works once and old password stops working', async ({ page }) => {
