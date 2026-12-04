@@ -114,7 +114,7 @@ export function calculateMatch(o: MatchOpportunity, p: MatchProfile, now: Date):
   }
 
   const factors: MatchFactor[] = [
-    ...req.map((x) => ({ id: x.id, criterion: LABELS[x.id], tier: x.tier, verdict: x.verdict, message: x.message })),
+    ...req.map((x) => ({ id: x.id, criterion: LABELS[x.id], tier: x.tier, verdict: x.verdict, message: x.message, ...(x.confirmationSource ? { confirmationSource: x.confirmationSource } : {}) })),
     ...prefs
       .filter((x) => x.id === 'categories' || x.id === 'funding' || x.id === 'format')
       .map((x) => ({ id: x.id, criterion: LABELS[x.id], tier: 'PREFERENCE' as const, verdict: x.value === 1 ? ('PASS' as const) : ('FAIL' as const), message: x.message })),

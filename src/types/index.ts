@@ -121,6 +121,8 @@ export interface MatchFactor {
   tier: 'HARD' | 'STATED' | 'PREFERENCE'
   verdict: 'PASS' | 'FAIL' | 'UNKNOWN' | 'NOT_STATED'
   message: string
+  /** Which side needs information when verdict is UNKNOWN. */
+  confirmationSource?: 'PROFILE' | 'LISTING' | 'MANUAL'
 }
 
 export interface MatchResult {

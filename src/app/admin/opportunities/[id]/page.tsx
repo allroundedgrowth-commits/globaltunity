@@ -23,7 +23,8 @@ export default async function EditOpportunity({ params }: { params: Promise<{ id
           <VerificationBadge status={o.verificationStatus} size="md" />
         </div>
         <p className="text-sm text-surface-500 mb-6">
-          Status {o.status} · <Link href={`/opportunities/${o.slug}`} className="text-brand-600 hover:underline">View public page</Link>
+          Status {o.status} · <Link href={`/admin/opportunities/${o.id}/preview`} className="text-brand-600 hover:underline">View as applicant</Link>
+          {o.status === 'ACTIVE' && <> · <Link href={`/opportunities/${o.slug}`} className="text-brand-600 hover:underline">View public page</Link></>}
           {o.lastVerifiedAt && ` · Verified ${o.lastVerifiedAt.toISOString().slice(0, 10)}`}
         </p>
         <OpportunityForm id={o.id} initial={opportunityToForm(o)} categories={cats.map((c) => ({ slug: c.slug, name: c.name }))} />

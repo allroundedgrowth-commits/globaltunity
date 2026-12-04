@@ -17,7 +17,9 @@ export function MatchChip({ match }: { match: MatchResult }) {
   return (
     <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold', MATCH_CATEGORY_COLORS[match.category])}>
       <Zap size={11} className="fill-current" aria-hidden />
-      {match.category === 'NOT_ELIGIBLE' ? MATCH_CATEGORY_LABELS[match.category] : `${match.score} · ${MATCH_CATEGORY_LABELS[match.category]}`}
+      {match.category === 'NOT_ELIGIBLE' || match.category === 'ELIGIBILITY_UNKNOWN'
+        ? MATCH_CATEGORY_LABELS[match.category]
+        : `${match.score} · ${MATCH_CATEGORY_LABELS[match.category]}`}
     </span>
   )
 }
@@ -39,24 +41,46 @@ function Group({ title, items, icon, tone }: { title: string; items: string[]; i
 /** Full match panel: score, category, the three explanation groups, and every criterion. */
 export function MatchScore({ match }: { match: MatchResult }) {
   const shown = match.factors.filter((f) => f.verdict !== 'NOT_STATED' || f.tier === 'HARD')
+  const unknown = match.factors.filter((f) => f.verdict === 'UNKNOWN')
+  const profileMissing = unknown.filter((f) => f.confirmationSource === 'PROFILE').map((f) => f.message)
+  const listingMissing = unknown.filter((f) => f.confirmationSource === 'LISTING').map((f) => f.message)
+  const manualChecks = unknown.filter((f) => f.confirmationSource === 'MANUAL').map((f) => f.message)
+  const classified = new Set([...profileMissing, ...listingMissing, ...manualChecks])
+  const otherConfirmations = match.needsConfirmation.filter((message) => !classified.has(message))
+  const unknownEligibility = match.category === 'ELIGIBILITY_UNKNOWN'
   return (
     <section className="card p-5" aria-labelledby="match-heading">
       <div className="flex items-center gap-4 mb-4">
-        <div className="w-16 h-16 rounded-full border-4 border-surface-100 flex flex-col items-center justify-center" aria-hidden>
-          <span className="text-xl font-bold text-surface-900 leading-none">{match.score}</span>
-          <span className="text-[10px] text-surface-500">/ 100</span>
+        <div className={`${unknownEligibility ? 'w-auto min-w-20 px-3' : 'w-16'} h-16 rounded-full border-4 border-surface-100 flex flex-col items-center justify-center text-center`} aria-hidden>
+          {unknownEligibility ? (
+            <><HelpCircle size={20} className="text-warning-600" /><span className="text-[10px] font-semibold text-surface-700 leading-tight mt-1">Needs details</span></>
+          ) : (
+            <><span className="text-xl font-bold text-surface-900 leading-none">{match.score}</span><span className="text-[10px] text-surface-500">/ 100</span></>
+          )}
         </div>
         <div>
           <h2 id="match-heading" className="text-xs font-medium text-surface-500 uppercase tracking-wide">Your match</h2>
           <p className="mt-1"><MatchChip match={match} /></p>
-          <p className="sr-only">Score {match.score} out of 100.</p>
+          <p className="sr-only">{unknownEligibility ? 'A confirmed score cannot be calculated until the missing eligibility details are supplied.' : `Score ${match.score} out of 100.`}</p>
         </div>
       </div>
+
+      {unknownEligibility && (
+        <p className="mb-4 rounded-lg border border-warning-100 bg-warning-50 p-3 text-sm text-surface-700">
+          A score is not shown because required eligibility information is missing. The match recalculates whenever your profile or this listing changes.
+        </p>
+      )}
 
       <div className="space-y-4">
         <Group title="Why you match" items={match.whyMatch} tone="text-success-700"
           icon={<CheckCircle2 size={14} className="text-success-600 mt-0.5 flex-shrink-0" aria-hidden />} />
-        <Group title="What needs confirmation" items={match.needsConfirmation} tone="text-warning-600"
+        <Group title="Complete your profile" items={profileMissing} tone="text-warning-600"
+          icon={<HelpCircle size={14} className="text-warning-600 mt-0.5 flex-shrink-0" aria-hidden />} />
+        <Group title="Listing information missing" items={listingMissing} tone="text-warning-600"
+          icon={<HelpCircle size={14} className="text-warning-600 mt-0.5 flex-shrink-0" aria-hidden />} />
+        <Group title="Check with the provider" items={manualChecks} tone="text-warning-600"
+          icon={<HelpCircle size={14} className="text-warning-600 mt-0.5 flex-shrink-0" aria-hidden />} />
+        <Group title="What needs confirmation" items={otherConfirmations} tone="text-warning-600"
           icon={<HelpCircle size={14} className="text-warning-600 mt-0.5 flex-shrink-0" aria-hidden />} />
         <Group title="Why you may not qualify" items={match.whyNotQualify} tone="text-danger-600"
           icon={<XCircle size={14} className="text-danger-600 mt-0.5 flex-shrink-0" aria-hidden />} />

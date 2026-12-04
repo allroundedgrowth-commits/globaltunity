@@ -21,6 +21,7 @@ async function audit(tx: Prisma.TransactionClient, actorId: string, action: stri
 const VERIFIED_FIELDS = [
   'eligibleCountries', 'eligibleCitizenship', 'excludedCountries', 'excludedCitizenship', 'countryMatch',
   'minEducationLevel', 'maxEducationLevel', 'minAge', 'maxAge', 'minExperience', 'gpaRequirement', 'gpaScale',
+  'requiredFields', 'requiredSkills', 'otherRequirements', 'eligibilityNotes', 'applicationRequirements',
   'openingDate', 'closingDate', 'applicationUrl', 'fundingType', 'fundingAmount', 'fundingCurrency', 'applicationCycle',
 ] as const
 
@@ -85,11 +86,16 @@ export async function updateOpportunity(id: string, raw: unknown): Promise<SaveR
   const clash = await prisma.opportunity.findUnique({ where: { dedupeKey: key }, select: { id: true } })
   if (clash && clash.id !== id) return { ok: false, errors: { title: 'Another opportunity has this title and provider' } }
 
-  const row = toRow(o, await categoryId(o.category))
+  const derivedRow = toRow(o, await categoryId(o.category))
+  // Lifecycle changes use archive/restore actions. Ordinary edits must never
+  // silently restore an archived or expired record.
+  const { status: _derivedStatus, ...row } = derivedRow
   const changed = Object.keys(row).filter((k) => JSON.stringify((row as Record<string, unknown>)[k]) !== JSON.stringify((before as Record<string, unknown>)[k]))
   const reverify = before.verificationStatus === 'VERIFIED' && changed.some((k) => (VERIFIED_FIELDS as readonly string[]).includes(k))
   // An admin may not set VERIFIED through the edit form; keep the stored status unless it must reset.
-  const verificationStatus = reverify ? 'PENDING' : before.verificationStatus === 'VERIFIED' ? 'VERIFIED' : row.verificationStatus
+  // Archived/expired records also keep their lifecycle verification state until Restore is used.
+  const lifecycleLocked = before.status === 'ARCHIVED' || before.status === 'EXPIRED'
+  const verificationStatus = lifecycleLocked ? before.verificationStatus : reverify ? 'PENDING' : before.verificationStatus === 'VERIFIED' ? 'VERIFIED' : row.verificationStatus
 
   await prisma.$transaction(async (tx) => {
     await tx.opportunity.update({
@@ -212,16 +218,41 @@ export async function qualityOverview(now = new Date()) {
   }
 }
 
-export async function listOpportunitiesForAdmin(filter: { q?: string; verification?: string; status?: string }) {
+export type AdminOpportunityFilter = {
+  q?: string
+  verification?: string
+  status?: string
+  category?: string
+  attention?: 'REPORTS' | 'MISSING_SOURCE' | 'BROKEN_LINK' | 'CLOSING_SOON' | 'STALE'
+  sort?: 'UPDATED' | 'CLOSING' | 'STALE' | 'TITLE'
+}
+
+export async function listOpportunitiesForAdmin(filter: AdminOpportunityFilter) {
   await requireAdmin()
+  const now = new Date()
+  const staleBefore = new Date(now.getTime() - STALE_DAYS * 86_400_000)
+  const attention: Prisma.OpportunityWhereInput =
+    filter.attention === 'REPORTS' ? { reports: { some: { status: 'OPEN' } } }
+      : filter.attention === 'MISSING_SOURCE' ? { sourceUrl: null }
+        : filter.attention === 'BROKEN_LINK' ? { linkStatus: 'BROKEN' }
+          : filter.attention === 'CLOSING_SOON' ? { status: 'ACTIVE', closingDate: { gte: now, lte: new Date(now.getTime() + 14 * 86_400_000) } }
+            : filter.attention === 'STALE' ? { OR: [{ sourceCheckedAt: null }, { sourceCheckedAt: { lt: staleBefore } }] }
+              : {}
+  const orderBy: Prisma.OpportunityOrderByWithRelationInput[] =
+    filter.sort === 'CLOSING' ? [{ closingDate: 'asc' }, { updatedAt: 'desc' }]
+      : filter.sort === 'STALE' ? [{ sourceCheckedAt: 'asc' }, { updatedAt: 'desc' }]
+        : filter.sort === 'TITLE' ? [{ title: 'asc' }]
+          : [{ updatedAt: 'desc' }]
   const rows = await prisma.opportunity.findMany({
     where: {
-      ...(filter.q ? { OR: [{ title: { contains: filter.q } }, { providerName: { contains: filter.q } }] } : {}),
+      AND: [attention],
+      ...(filter.q ? { OR: [{ title: { contains: filter.q } }, { providerName: { contains: filter.q } }, { category: { name: { contains: filter.q } } }] } : {}),
       ...(filter.verification ? { verificationStatus: filter.verification } : {}),
       ...(filter.status ? { status: filter.status } : {}),
+      ...(filter.category ? { category: { slug: filter.category } } : {}),
     },
     include: { category: true, _count: { select: { reports: { where: { status: 'OPEN' } } } } },
-    orderBy: { updatedAt: 'desc' },
+    orderBy,
   })
   return rows.map((r) => ({ ...parseOpportunity(r), openReports: r._count.reports, freshness: freshnessOf(r) }))
 }
@@ -310,6 +341,40 @@ export async function bulkArchiveOpportunities(rawIds: unknown) {
     for (const row of rows) await audit(tx, admin.id, 'ARCHIVE', 'Opportunity', row.id, { bulk: true })
   })
   return { archived: rows.length, skipped: ids.length - rows.length }
+}
+
+/** Restores a bounded selection for review; expired deadlines remain expired. */
+export async function bulkRestoreOpportunities(rawIds: unknown) {
+  const admin = await requireAdmin()
+  const parsed = z.array(z.string().min(1).max(40)).min(1).max(50).safeParse(rawIds)
+  if (!parsed.success) throw new AppError('VALIDATION', 'Select between 1 and 50 listings')
+  const ids = [...new Set(parsed.data)]
+  const rows = await prisma.opportunity.findMany({ where: { id: { in: ids }, status: { in: ['ARCHIVED', 'EXPIRED'] } }, select: { id: true, closingDate: true } })
+  if (!rows.length) throw new AppError('NOT_FOUND', 'None of the selected listings can be restored')
+  const now = new Date()
+  await prisma.$transaction(async (tx) => {
+    for (const row of rows) {
+      const expired = !!row.closingDate && row.closingDate < now
+      await tx.opportunity.update({ where: { id: row.id }, data: { status: expired ? 'EXPIRED' : 'ACTIVE', verificationStatus: expired ? 'EXPIRED' : 'PENDING' } })
+      await audit(tx, admin.id, 'RESTORE', 'Opportunity', row.id, { bulk: true, result: expired ? 'EXPIRED' : 'ACTIVE' })
+    }
+  })
+  return { restored: rows.length, skipped: ids.length - rows.length }
+}
+
+/** Features or unfeatures active listings without changing their verification state. */
+export async function bulkSetFeatured(rawIds: unknown, featured: boolean) {
+  const admin = await requireAdmin()
+  const parsed = z.array(z.string().min(1).max(40)).min(1).max(50).safeParse(rawIds)
+  if (!parsed.success) throw new AppError('VALIDATION', 'Select between 1 and 50 listings')
+  const ids = [...new Set(parsed.data)]
+  const rows = await prisma.opportunity.findMany({ where: { id: { in: ids }, status: 'ACTIVE' }, select: { id: true } })
+  if (!rows.length) throw new AppError('NOT_FOUND', 'Only active listings can be featured')
+  await prisma.$transaction(async (tx) => {
+    await tx.opportunity.updateMany({ where: { id: { in: rows.map((row) => row.id) } }, data: { isFeatured: featured } })
+    for (const row of rows) await audit(tx, admin.id, featured ? 'FEATURE' : 'UNFEATURE', 'Opportunity', row.id, { bulk: true })
+  })
+  return { changed: rows.length, skipped: ids.length - rows.length }
 }
 
 /** Restores an archived or expired listing for admin review. It is never auto-verified. */

@@ -57,4 +57,10 @@ export const submitOpportunityAction = async (raw: unknown, meta: unknown) =>
 export const bulkArchiveAction = async (ids: unknown) =>
   wrap(async () => { const r = await admin.bulkArchiveOpportunities(ids); return { ok: true, message: `Archived ${r.archived} listing(s)${r.skipped ? `; skipped ${r.skipped}` : ''}.` } })
 
+export const bulkRestoreAction = async (ids: unknown) =>
+  wrap(async () => { const r = await admin.bulkRestoreOpportunities(ids); return { ok: true, message: `Restored ${r.restored} listing(s) for review${r.skipped ? `; skipped ${r.skipped}` : ''}.` } })
+
+export const bulkFeaturedAction = async (ids: unknown, featured: boolean) =>
+  wrap(async () => { const r = await admin.bulkSetFeatured(ids, featured); return { ok: true, message: `${featured ? 'Featured' : 'Unfeatured'} ${r.changed} listing(s)${r.skipped ? `; skipped ${r.skipped}` : ''}.` } })
+
 export const restoreAction = async (id: string) => wrap(() => admin.restoreOpportunity(id), 'Restored for review')
