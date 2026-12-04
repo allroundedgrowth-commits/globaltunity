@@ -55,7 +55,8 @@ Next.js 15 (App Router), React 19, TypeScript, Prisma (SQLite for development, P
 - [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md): import rules and how to add sources
 - [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md): how Kiro was used, entry by entry
 - [`docs/HACKATHON_SUBMISSION.md`](docs/HACKATHON_SUBMISSION.md): Kiroween 2026 checklist and submission text
-- [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md): script for the demo video (under 3 minutes)
+- [`docs/video/globetunity-demo.mp4`](docs/video/globetunity-demo.mp4): the 2:50 demo video, with [captions](docs/video/globetunity-demo.srt) and [narration](docs/video/narration-script.md)
+- [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md): planning script for the demo video
 - [`.kiro/`](.kiro): steering rules, 13 specs (requirements, design, tasks), hooks, agent briefs
 
 ## Not done yet
