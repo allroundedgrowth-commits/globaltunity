@@ -33,7 +33,8 @@ Later optimisation, not required: convert list columns to `String[]` with GIN in
 | `PAYSTACK_SECRET_KEY`, `PAYSTACK_PLAN_CODE` | no | Turns on Pro payments. See "Pro payments (Paystack)" below. Set both or neither. |
 | Vercel Blob (private store) | no | Turns on document uploads. Vercel → Storage → Create → Blob → access **Private**, connect it to the project. Vercel adds `BLOB_STORE_ID` (or set `BLOB_READ_WRITE_TOKEN`). Without it, the upload panel says uploads are not set up. |
 | `OPENAI_API_KEY`, `AI_MODEL` | no | Without a key the assistant answers from stored data only |
-| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | for first seed | Production seed refuses to run without them |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | for first seed | Production seed refuses to run without them. Used only when the account does not exist yet |
+| `SEED_ADMIN_RESET` | once, if locked out | `true` makes the next deploy reset the admin's password to `SEED_ADMIN_PASSWORD`. Remove it afterwards. See "Admin cannot sign in" |
 | `LINK_CHECKS` | never | `off` stops the daily job from checking listing links; used only by the test server |
 | `RATE_LIMIT_SCALE` | never | Test only; refused unless the app URL is localhost |
 
@@ -51,7 +52,7 @@ The repo is set up for Vercel: `npm run vercel-build` (which Vercel runs automat
    |---|---|
    | `AUTH_SECRET` | 32+ random characters, e.g. from `openssl rand -base64 32` or https://generate-secret.vercel.app/32 |
    | `SEED_ADMIN_EMAIL` | the email you will sign in with as admin |
-   | `SEED_ADMIN_PASSWORD` | 12+ characters; change it after first sign-in is not supported yet, so choose a strong one |
+   | `SEED_ADMIN_PASSWORD` | 12+ characters. Used only to create the account; changing it later has no effect unless `SEED_ADMIN_RESET` is set |
    | `RESEND_API_KEY` | your Resend API key |
    | `EMAIL_FROM` | `Globetunity <onboarding@resend.dev>` until you verify a domain (see below) |
    | `EMAIL_REPLY_TO` | optional, e.g. your Gmail address |
@@ -60,6 +61,14 @@ The repo is set up for Vercel: `npm run vercel-build` (which Vercel runs automat
    Not needed on Vercel: `NEXT_PUBLIC_APP_URL` (defaults to the Vercel production domain; set it when you add a custom domain), `TRUST_PROXY` (defaults to true on Vercel), `AUTH_TRUST_HOST` (Auth.js detects Vercel).
 4. **Deploy.** Then open `https://<your-project>.vercel.app/api/health`; it should return `{"status":"ok","db":"ok"}`.
 5. **Sign in as admin** with `SEED_ADMIN_EMAIL`. You will be sent to Sign-in security to turn on two-factor sign-in, then asked to sign in again.
+
+### Admin cannot sign in
+"Invalid email or password" for the admin usually means one of these. Check the build log (Vercel → Deployments → the deployment → Build Logs) for the line starting `Globetunity Admin`:
+
+- `- skipped Globetunity Admin`: `SEED_ADMIN_EMAIL` or `SEED_ADMIN_PASSWORD` was not set for **Production** when the build ran. Set both and redeploy.
+- `ℹ Globetunity Admin: … already exists`: the account was created earlier (by an older seed, or by signing up normally with that email). The seed never changes an existing account, so a new `SEED_ADMIN_PASSWORD` is ignored. To reset it once: set `SEED_ADMIN_RESET` = `true` (Production), redeploy, look for `🔁 Globetunity Admin: … password reset`, sign in with `SEED_ADMIN_PASSWORD`, then **delete `SEED_ADMIN_RESET`** and redeploy. The reset also gives the account the SUPER_ADMIN role, signs out its other sessions, keeps any two-factor set-up, and writes an `ADMIN_RESET_BY_SEED` audit entry.
+
+The seed stores the email trimmed and in lower case, the same way the sign-in form sends it. If sign-in still fails for every account, open Vercel → Logs and look for lines starting `[login]`; those are server errors (for example the database), not wrong passwords.
 
 ### Email sender
 Resend only sends from domains you own and have verified. A Gmail address cannot be used as the sender. Until you verify a domain, `onboarding@resend.dev` works **only for emails to the address your Resend account is registered with**; password-reset emails to anyone else are refused by Resend (the app logs the error and shows the user the usual reply). To send to all users: add a domain in Resend → Domains, add the DNS records it shows, then set `EMAIL_FROM` to e.g. `Globetunity <no-reply@yourdomain.com>` and redeploy.

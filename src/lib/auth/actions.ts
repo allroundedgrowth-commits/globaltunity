@@ -92,6 +92,9 @@ export async function loginAction(raw: unknown, redirectTo = '/dashboard'): Prom
       const code = (error as AuthError & { code?: string }).code
       if (code === 'mfa_required') return { ok: false, error: 'Enter the 6-digit code from your authenticator app, or a recovery code.', field: 'code', needsCode: true }
       if (code === 'mfa_invalid') return { ok: false, error: 'That code is not valid. Codes change every 30 seconds and work once.', field: 'code', needsCode: true }
+      // A wrong email or password is CredentialsSignin. Anything else (e.g. the database
+      // is unreachable) is logged so it shows in the server logs; the user still sees the generic message.
+      if (error.type !== 'CredentialsSignin') console.error(`[login] ${error.type}: ${error.cause?.err?.message ?? error.message}`)
       return { ok: false, error: 'Invalid email or password' }
     }
     throw error // includes the redirect signal
